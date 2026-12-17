@@ -23,6 +23,7 @@ async function apiRequest(path, options = {}) {
 
     const response = await fetch(path, {
         ...options,
+        credentials: "same-origin",
         headers
     });
 

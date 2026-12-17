@@ -18,11 +18,23 @@
                 <a href="/" class="sp-brand fs-4">ShopPilot</a>
                 <span class="badge text-bg-light border">Admin</span>
             </div>
-            <a href="/" class="btn btn-sm btn-outline-primary">View Customer Store</a>
+            <div class="d-flex align-items-center gap-2">
+                <span id="admin-user-label" class="small text-secondary"></span>
+                <a href="/" class="btn btn-sm btn-outline-primary">View Customer Store</a>
+                <button id="admin-logout-btn" type="button" class="btn btn-sm btn-outline-danger">Logout</button>
+            </div>
         </div>
     </header>
 
-    <div class="admin-shell">
+    <div id="admin-access-denied" class="container py-5 d-none">
+        <div class="sp-card p-5 text-center">
+            <h1 class="h4 fw-bold text-danger mb-2">Admin Access Required</h1>
+            <p class="text-secondary mb-3">Your account does not have administrator permissions.</p>
+            <a href="/" class="btn btn-accent">Return to Customer Store</a>
+        </div>
+    </div>
+
+    <div id="admin-shell" class="admin-shell d-none">
         <aside class="admin-sidebar p-3">
             <nav class="nav flex-column gap-1" aria-label="Admin navigation">
                 <a class="nav-link active" href="/admin/products.html">Products</a>
@@ -159,6 +171,7 @@
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
     <script src="/js/api.js"></script>
+    <script src="/js/auth.js"></script>
     <script src="/js/admin.js"></script>
 </body>
 </html>

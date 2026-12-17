@@ -36,10 +36,9 @@ async function loadCatalogue() {
             stateBox.innerHTML = `
                 <div class="sp-card p-5 text-center">
                     <h2 class="h5 fw-semibold mb-2">No products available yet</h2>
-                    <p class="text-secondary mb-3">
-                        Add products from the Admin Products page and refresh to see them here.
+                    <p class="text-secondary mb-0">
+                        Check back soon or sign in as an administrator to add items.
                     </p>
-                    <a href="/admin/products.html" class="btn btn-accent">Go to Admin Products</a>
                 </div>
             `;
             return;

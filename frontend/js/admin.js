@@ -187,7 +187,21 @@ async function confirmDelete(deactivateOnly) {
     }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    const user = await fetchCurrentUser();
+    if (!user) {
+        window.location.href = "/login.html?next=/admin/products.html";
+        return;
+    }
+
+    if (user.role !== "ADMIN") {
+        document.getElementById("admin-access-denied").classList.remove("d-none");
+        return;
+    }
+
+    document.getElementById("admin-shell").classList.remove("d-none");
+    document.getElementById("admin-user-label").textContent = user.displayName;
+    document.getElementById("admin-logout-btn").addEventListener("click", logoutUser);
     document.getElementById("open-create-btn").addEventListener("click", openCreateModal);
     document.getElementById("product-form").addEventListener("submit", handleProductSubmit);
     document.getElementById("confirm-delete-btn").addEventListener("click", () => confirmDelete(false));
