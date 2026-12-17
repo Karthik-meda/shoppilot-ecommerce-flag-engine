@@ -53,7 +53,7 @@ async function renderNavbarAuth() {
     }
 
     const roleLinks = user.role === "ADMIN"
-        ? `<a href="/admin/products.html" class="btn btn-sm btn-outline-secondary">Admin Panel</a>`
+        ? `<a href="/admin/dashboard.html" class="btn btn-sm btn-outline-secondary">Admin Dashboard</a>`
         : `
             <a href="/orders.html" class="btn btn-sm btn-outline-secondary">My Orders</a>
             <a href="/cart.html" class="btn btn-sm btn-outline-primary position-relative">
@@ -105,7 +105,7 @@ function initLoginPage() {
             if (nextUrl && nextUrl.startsWith("/")) {
                 window.location.href = nextUrl;
             } else if (user.role === "ADMIN") {
-                window.location.href = "/admin/products.html";
+                window.location.href = "/admin/dashboard.html";
             } else {
                 window.location.href = "/";
             }

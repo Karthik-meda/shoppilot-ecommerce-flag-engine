@@ -1,5 +1,6 @@
 package com.shoppilot.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.shoppilot.enums.LogicalOperator;
 import com.shoppilot.enums.RuleOperator;
 import com.shoppilot.enums.RuleType;
@@ -119,6 +120,7 @@ public class RuleConfig {
         this.groups = groups == null ? new ArrayList<>() : new ArrayList<>(groups);
     }
 
+    @JsonIgnore
     public boolean isEmpty() {
         boolean hasDirectConditions = conditions != null && !conditions.isEmpty();
         boolean hasGroupConditions = groups != null && groups.stream()

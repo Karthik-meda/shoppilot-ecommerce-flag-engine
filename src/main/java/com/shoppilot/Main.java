@@ -2,6 +2,7 @@ package com.shoppilot;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.shoppilot.config.AppConfig;
+import com.shoppilot.controller.AdminController;
 import com.shoppilot.controller.AuthController;
 import com.shoppilot.controller.CartController;
 import com.shoppilot.controller.FeatureController;
@@ -9,8 +10,10 @@ import com.shoppilot.controller.HealthController;
 import com.shoppilot.controller.OrderController;
 import com.shoppilot.controller.ProductController;
 import com.shoppilot.middleware.AuthMiddleware;
+import com.shoppilot.repository.AuditLogRepository;
 import com.shoppilot.repository.CartRepository;
 import com.shoppilot.repository.FeatureFlagRepository;
+import com.shoppilot.repository.JsonAuditLogRepository;
 import com.shoppilot.repository.JsonCartRepository;
 import com.shoppilot.repository.JsonFeatureFlagRepository;
 import com.shoppilot.repository.JsonOrderRepository;
@@ -46,9 +49,12 @@ public class Main {
         CartRepository cartRepository = new JsonCartRepository(config.getDataDir(), fileStore);
         OrderRepository orderRepository = new JsonOrderRepository(config.getDataDir(), fileStore);
         FeatureFlagRepository flagRepository = new JsonFeatureFlagRepository(config.getDataDir(), fileStore);
+        AuditLogRepository auditLogRepository = new JsonAuditLogRepository(config.getDataDir(), fileStore);
 
         FeatureEvaluator featureEvaluator = new FeatureEvaluator();
-        FeatureFlagService featureFlagService = new FeatureFlagService(flagRepository, featureEvaluator);
+        FeatureFlagService featureFlagService = new FeatureFlagService(
+                flagRepository, featureEvaluator, auditLogRepository
+        );
         featureFlagService.ensureDefaultFlags();
 
         ProductService productService = new ProductService(productRepository, orderRepository);
@@ -77,6 +83,8 @@ public class Main {
         new CartController(cartService).registerRoutes(app);
         new OrderController(orderService).registerRoutes(app);
         new FeatureController(featureFlagService, cartService).registerRoutes(app);
+        new AdminController(featureFlagService, auditLogRepository, productRepository, orderRepository)
+                .registerRoutes(app);
 
         app.start(config.getPort());
 
