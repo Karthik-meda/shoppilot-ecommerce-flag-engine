@@ -1,0 +1,12 @@
+# Maven build output
+target/
+
+# Runtime JSON persistence data (do not commit live user/session data)
+data/
+
+# IDE & OS metadata
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
