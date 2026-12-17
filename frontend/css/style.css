@@ -1,0 +1,61 @@
+:root {
+    --sp-accent: #0f4c81;
+    --sp-accent-hover: #0b3a63;
+    --sp-bg: #f8f9fb;
+    --sp-surface: #ffffff;
+    --sp-border: #e5e7eb;
+    --sp-text: #1f2937;
+    --sp-muted: #6b7280;
+}
+
+body {
+    background-color: var(--sp-bg);
+    color: var(--sp-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.sp-navbar {
+    background-color: var(--sp-surface);
+    border-bottom: 1px solid var(--sp-border);
+}
+
+.sp-brand {
+    color: var(--sp-accent);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+}
+
+.sp-brand:hover {
+    color: var(--sp-accent-hover);
+}
+
+.btn-accent {
+    background-color: var(--sp-accent);
+    border-color: var(--sp-accent);
+    color: #ffffff;
+}
+
+.btn-accent:hover,
+.btn-accent:focus {
+    background-color: var(--sp-accent-hover);
+    border-color: var(--sp-accent-hover);
+    color: #ffffff;
+}
+
+.sp-card {
+    background-color: var(--sp-surface);
+    border: 1px solid var(--sp-border);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.sp-toast-container {
+    position: fixed;
+    bottom: 1.25rem;
+    right: 1.25rem;
+    z-index: 1080;
+}
