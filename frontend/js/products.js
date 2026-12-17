@@ -1,3 +1,5 @@
+let categoriesLoaded = false;
+
 async function loadHealthBadge() {
     const badge = document.getElementById("health-badge");
     if (!badge) return;
@@ -12,6 +14,56 @@ async function loadHealthBadge() {
     }
 }
 
+function getFilterParams() {
+    const q = document.getElementById("filter-query")?.value.trim() || "";
+    const category = document.getElementById("filter-category")?.value.trim() || "";
+    const minPrice = document.getElementById("filter-min-price")?.value.trim() || "";
+    const maxPrice = document.getElementById("filter-max-price")?.value.trim() || "";
+    const sort = document.getElementById("filter-sort")?.value.trim() || "";
+
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (category) params.set("category", category);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (sort) params.set("sort", sort);
+    return params;
+}
+
+function populateCategoryOptions(products) {
+    const select = document.getElementById("filter-category");
+    if (!select || categoriesLoaded) return;
+
+    const currentValue = select.value;
+    const categories = Array.from(new Set(products.map((p) => p.category).filter(Boolean))).sort();
+    select.innerHTML = `<option value="">All Categories</option>` +
+        categories.map((cat) => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`).join("");
+    select.value = currentValue;
+    categoriesLoaded = true;
+}
+
+async function addToCart(productId, quantity = 1) {
+    if (!window.shopPilotUser) {
+        window.location.href = `/login.html?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+        return;
+    }
+    if (window.shopPilotUser.role !== "CUSTOMER") {
+        showToast("Only customer accounts can add items to a shopping cart.", "danger");
+        return;
+    }
+
+    try {
+        await apiRequest("/api/cart/items", {
+            method: "POST",
+            body: JSON.stringify({ productId, quantity })
+        });
+        await refreshCartBadge();
+        showToast("Added to your cart.");
+    } catch (error) {
+        showToast(error.message, "danger");
+    }
+}
+
 async function loadCatalogue() {
     const grid = document.getElementById("product-grid");
     const stateBox = document.getElementById("catalogue-state");
@@ -21,13 +73,21 @@ async function loadCatalogue() {
     stateBox.innerHTML = `
         <div class="text-center py-5 text-secondary">
             <div class="spinner-border text-primary mb-2" role="status"></div>
-            <div>Loading available products...</div>
+            <div>Loading products...</div>
         </div>
     `;
     grid.innerHTML = "";
 
+    const params = getFilterParams();
+    const hasFilters = Array.from(params.keys()).length > 0;
+    const endpoint = hasFilters ? `/api/products/search?${params.toString()}` : "/api/products";
+
     try {
-        const products = await apiRequest("/api/products");
+        const products = await apiRequest(endpoint);
+        if (!hasFilters) {
+            populateCategoryOptions(products);
+        }
+
         if (countLabel) {
             countLabel.textContent = `${products.length} item${products.length === 1 ? "" : "s"}`;
         }
@@ -35,10 +95,17 @@ async function loadCatalogue() {
         if (!products.length) {
             stateBox.innerHTML = `
                 <div class="sp-card p-5 text-center">
-                    <h2 class="h5 fw-semibold mb-2">No products available yet</h2>
-                    <p class="text-secondary mb-0">
-                        Check back soon or sign in as an administrator to add items.
+                    <h2 class="h5 fw-semibold mb-2">
+                        ${hasFilters ? "No matching products found" : "No products available yet"}
+                    </h2>
+                    <p class="text-secondary mb-3">
+                        ${hasFilters
+                            ? "Try adjusting your search keywords, category, or price range."
+                            : "Check back soon or sign in as an administrator to add items."}
                     </p>
+                    ${hasFilters
+                        ? `<button type="button" class="btn btn-outline-primary" onclick="clearCatalogueFilters()">Clear Filters</button>`
+                        : ""}
                 </div>
             `;
             return;
@@ -67,9 +134,17 @@ async function loadCatalogue() {
                             <p class="small text-secondary flex-grow-1 mb-3">
                                 ${escapeHtml(product.description || "No description provided.")}
                             </p>
-                            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                                <span class="product-price fs-5">${formatPrice(product.price)}</span>
-                                <a href="${detailUrl}" class="btn btn-sm btn-outline-primary">View Details</a>
+                            <div class="pt-2 border-top">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="product-price fs-5">${formatPrice(product.price)}</span>
+                                    <a href="${detailUrl}" class="btn btn-sm btn-outline-secondary">Details</a>
+                                </div>
+                                <button type="button"
+                                        class="btn btn-sm btn-accent w-100"
+                                        ${product.available ? "" : "disabled"}
+                                        onclick="addToCart('${escapeHtml(product.id)}', 1)">
+                                    ${product.available ? "Add to Cart" : "Unavailable"}
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -83,6 +158,14 @@ async function loadCatalogue() {
             </div>
         `;
     }
+}
+
+function clearCatalogueFilters() {
+    const form = document.getElementById("catalogue-filter-form");
+    if (form) {
+        form.reset();
+    }
+    loadCatalogue();
 }
 
 async function loadProductDetail() {
@@ -127,16 +210,30 @@ async function loadProductDetail() {
                         <div class="small text-muted mb-4">
                             Product ID: <code>${escapeHtml(product.id)}</code>
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
                             <a href="/" class="btn btn-outline-secondary">Back to Catalogue</a>
-                            <button type="button" class="btn btn-accent" disabled title="Cart is added in Phase 4">
-                                Add to Cart (Coming in Phase 4)
+                            <div class="input-group" style="width: 120px;">
+                                <span class="input-group-text">Qty</span>
+                                <input id="detail-qty" type="number" class="form-control" value="1" min="1" max="50"
+                                       ${product.available ? "" : "disabled"}>
+                            </div>
+                            <button id="detail-add-btn" type="button" class="btn btn-accent"
+                                    ${product.available ? "" : "disabled"}>
+                                ${product.available ? "Add to Cart" : "Unavailable"}
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
         `;
+
+        const addBtn = document.getElementById("detail-add-btn");
+        if (addBtn && product.available) {
+            addBtn.addEventListener("click", () => {
+                const qty = Math.max(1, parseInt(document.getElementById("detail-qty").value || "1", 10));
+                addToCart(product.id, qty);
+            });
+        }
     } catch (error) {
         container.innerHTML = `
             <div class="alert alert-danger">
@@ -148,6 +245,18 @@ async function loadProductDetail() {
 
 document.addEventListener("DOMContentLoaded", () => {
     loadHealthBadge();
+
+    const filterForm = document.getElementById("catalogue-filter-form");
+    if (filterForm) {
+        filterForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            loadCatalogue();
+        });
+        document.getElementById("filter-category")?.addEventListener("change", loadCatalogue);
+        document.getElementById("filter-sort")?.addEventListener("change", loadCatalogue);
+        document.getElementById("clear-filters-btn")?.addEventListener("click", clearCatalogueFilters);
+    }
+
     loadCatalogue();
     loadProductDetail();
 });

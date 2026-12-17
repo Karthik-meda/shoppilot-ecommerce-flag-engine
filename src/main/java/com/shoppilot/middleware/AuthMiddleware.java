@@ -51,6 +51,19 @@ public class AuthMiddleware {
     }
 
     /**
+     * Rejects unauthenticated requests with HTTP 401 and non-customer users with HTTP 403.
+     */
+    public void requireCustomer(Context ctx) {
+        UserProfile currentUser = ctx.attribute(CURRENT_USER_ATTR);
+        if (currentUser == null) {
+            throw new UnauthorizedException("Authentication required.");
+        }
+        if (currentUser.role() != UserRole.CUSTOMER) {
+            throw new ForbiddenException("Customer access required.");
+        }
+    }
+
+    /**
      * Rejects unauthenticated requests with HTTP 401 and non-admin users with HTTP 403.
      */
     public void requireAdmin(Context ctx) {

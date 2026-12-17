@@ -8,10 +8,11 @@ import com.shoppilot.service.ValidationException;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * REST endpoints for customer product browsing and admin product management.
+ * REST endpoints for customer product browsing, search/filtering, and admin product management.
  */
 public class ProductController {
 
@@ -22,7 +23,8 @@ public class ProductController {
     }
 
     public void registerRoutes(Javalin app) {
-        app.get("/api/products", this::listAvailableProducts);
+        app.get("/api/products/search", this::searchProducts);
+        app.get("/api/products", this::listOrFilterProducts);
         app.get("/api/products/{id}", this::getProductById);
 
         app.get("/api/admin/products", this::listAllProducts);
@@ -31,9 +33,32 @@ public class ProductController {
         app.delete("/api/admin/products/{id}", this::deleteProduct);
     }
 
-    private void listAvailableProducts(Context ctx) {
-        List<Product> products = productService.listAvailableProducts();
+    private void listOrFilterProducts(Context ctx) {
+        searchProducts(ctx);
+    }
+
+    private void searchProducts(Context ctx) {
+        String query = ctx.queryParam("q");
+        String category = ctx.queryParam("category");
+        BigDecimal minPrice = parseOptionalDecimal(ctx.queryParam("minPrice"), "minPrice");
+        BigDecimal maxPrice = parseOptionalDecimal(ctx.queryParam("maxPrice"), "maxPrice");
+        String sort = ctx.queryParam("sort");
+
+        List<Product> products = productService.searchAvailableProducts(
+                query, category, minPrice, maxPrice, sort
+        );
         ctx.status(200).json(products);
+    }
+
+    private static BigDecimal parseOptionalDecimal(String raw, String fieldName) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return new BigDecimal(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new ValidationException("Invalid numeric value for " + fieldName + ".");
+        }
     }
 
     private void getProductById(Context ctx) {

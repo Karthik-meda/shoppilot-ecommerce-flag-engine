@@ -113,4 +113,31 @@ class ProductServiceTest {
         assertEquals("deleted", deleted.action());
         assertThrows(ResourceNotFoundException.class, () -> productService.getProductById(second.getId()));
     }
+
+    @Test
+    void searchAvailableProducts_matchesCaseInsensitiveAndFiltersAndSorts() {
+        productService.createProduct(new ProductRequest(
+                "Wireless Mouse", "Ergonomic 2.4GHz mouse", "Electronics", new BigDecimal("799"), null, true
+        ));
+        productService.createProduct(new ProductRequest(
+                "Mechanical Keyboard", "Tactile wireless switches", "Electronics", new BigDecimal("2499"), null, true
+        ));
+        productService.createProduct(new ProductRequest(
+                "Hidden Wireless Charger", "Should not appear", "Electronics", new BigDecimal("999"), null, false
+        ));
+        productService.createProduct(new ProductRequest(
+                "Canvas Backpack", "Everyday travel bag", "Bags", new BigDecimal("1499"), null, true
+        ));
+
+        List<Product> wireless = productService.searchAvailableProducts("WIRELESS", null, null, null, "price_desc");
+        assertEquals(2, wireless.size());
+        assertEquals("Mechanical Keyboard", wireless.get(0).getName());
+        assertEquals("Wireless Mouse", wireless.get(1).getName());
+
+        List<Product> priceFiltered = productService.searchAvailableProducts(
+                null, "electronics", new BigDecimal("500"), new BigDecimal("1000"), "price_asc"
+        );
+        assertEquals(1, priceFiltered.size());
+        assertEquals("Wireless Mouse", priceFiltered.get(0).getName());
+    }
 }

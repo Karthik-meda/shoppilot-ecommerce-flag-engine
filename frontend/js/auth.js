@@ -1,3 +1,5 @@
+window.shopPilotUser = null;
+
 /**
  * Fetches the authenticated user from /api/auth/me without using localStorage.
  */
@@ -17,11 +19,31 @@ async function logoutUser() {
     }
 }
 
+async function refreshCartBadge() {
+    const badge = document.getElementById("nav-cart-count");
+    if (!badge) return;
+
+    if (!window.shopPilotUser || window.shopPilotUser.role !== "CUSTOMER") {
+        badge.textContent = "0";
+        return;
+    }
+
+    try {
+        const cart = await apiRequest("/api/cart");
+        badge.textContent = String(cart.itemCount || 0);
+    } catch {
+        badge.textContent = "0";
+    }
+}
+
 async function renderNavbarAuth() {
     const container = document.getElementById("navbar-auth");
     if (!container) return;
 
     const user = await fetchCurrentUser();
+    window.shopPilotUser = user;
+    document.dispatchEvent(new CustomEvent("shoppilot:auth-ready", { detail: user }));
+
     if (!user) {
         container.innerHTML = `
             <a href="/login.html" class="btn btn-sm btn-outline-primary">Login</a>
@@ -30,13 +52,18 @@ async function renderNavbarAuth() {
         return;
     }
 
-    const adminLink = user.role === "ADMIN"
+    const roleLinks = user.role === "ADMIN"
         ? `<a href="/admin/products.html" class="btn btn-sm btn-outline-secondary">Admin Panel</a>`
-        : "";
+        : `
+            <a href="/orders.html" class="btn btn-sm btn-outline-secondary">My Orders</a>
+            <a href="/cart.html" class="btn btn-sm btn-outline-primary position-relative">
+                Cart <span id="nav-cart-count" class="badge text-bg-primary ms-1">0</span>
+            </a>
+        `;
 
     container.innerHTML = `
-        ${adminLink}
-        <span class="small text-secondary">
+        ${roleLinks}
+        <span class="small text-secondary d-none d-md-inline">
             <strong>${escapeHtml(user.displayName)}</strong>
             <span class="badge text-bg-light border ms-1">${escapeHtml(user.role)}</span>
         </span>
@@ -44,6 +71,9 @@ async function renderNavbarAuth() {
     `;
 
     document.getElementById("logout-btn").addEventListener("click", logoutUser);
+    if (user.role === "CUSTOMER") {
+        await refreshCartBadge();
+    }
 }
 
 function initLoginPage() {
