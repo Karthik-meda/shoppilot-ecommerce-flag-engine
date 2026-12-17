@@ -1,5 +1,6 @@
 package com.shoppilot.service;
 
+import com.shoppilot.enums.UserRole;
 import com.shoppilot.model.CartItem;
 import com.shoppilot.model.Product;
 import com.shoppilot.repository.CartRepository;
@@ -44,7 +45,8 @@ public class CartService {
             BigDecimal subtotal,
             BigDecimal deliveryFee,
             BigDecimal discount,
-            BigDecimal total
+            BigDecimal total,
+            boolean freeDeliveryApplied
     ) {
     }
 
@@ -56,16 +58,28 @@ public class CartService {
             BigDecimal deliveryFee,
             BigDecimal discount,
             BigDecimal total,
-            boolean hasUnavailableItems
+            boolean hasUnavailableItems,
+            boolean freeDeliveryApplied,
+            boolean expressDeliveryEligible
     ) {
     }
 
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
+    private final FeatureFlagService featureFlagService;
 
     public CartService(CartRepository cartRepository, ProductRepository productRepository) {
+        this(cartRepository, productRepository, null);
+    }
+
+    public CartService(
+            CartRepository cartRepository,
+            ProductRepository productRepository,
+            FeatureFlagService featureFlagService
+    ) {
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
+        this.featureFlagService = featureFlagService;
     }
 
     public CartView getCart(UserProfile customer) {
@@ -140,25 +154,25 @@ public class CartService {
     }
 
     /**
-     * Computes subtotal, delivery fee, discount, and final total strictly on the server.
+     * Computes subtotal, delivery fee (honoring FREE_DELIVERY flag), discount, and final total on the server.
      */
     public PricingSummary calculatePricing(UserProfile customer, BigDecimal subtotal) {
         BigDecimal normalizedSubtotal = subtotal.setScale(2, RoundingMode.HALF_UP);
         if (normalizedSubtotal.compareTo(BigDecimal.ZERO) <= 0) {
-            return new PricingSummary(
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP),
-                    BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-            );
+            BigDecimal zero = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+            return new PricingSummary(zero, zero, zero, zero, false);
         }
 
-        BigDecimal deliveryFee = STANDARD_DELIVERY_FEE;
+        boolean freeDelivery = featureFlagService != null
+                && featureFlagService.isEnabledForUser("FREE_DELIVERY", customer, normalizedSubtotal);
+        BigDecimal deliveryFee = freeDelivery
+                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+                : STANDARD_DELIVERY_FEE;
         BigDecimal discount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal total = normalizedSubtotal.add(deliveryFee).subtract(discount).max(BigDecimal.ZERO)
                 .setScale(2, RoundingMode.HALF_UP);
 
-        return new PricingSummary(normalizedSubtotal, deliveryFee, discount, total);
+        return new PricingSummary(normalizedSubtotal, deliveryFee, discount, total, freeDelivery);
     }
 
     private Product requireAvailableProduct(String productId) {
@@ -204,6 +218,11 @@ public class CartService {
         }
 
         PricingSummary pricing = calculatePricing(customer, subtotal);
+        boolean expressEligible = featureFlagService != null
+                && customer != null
+                && customer.role() == UserRole.CUSTOMER
+                && featureFlagService.isEnabledForUser("EXPRESS_DELIVERY", customer, subtotal);
+
         return new CartView(
                 itemViews,
                 itemCount,
@@ -211,7 +230,9 @@ public class CartService {
                 pricing.deliveryFee(),
                 pricing.discount(),
                 pricing.total(),
-                hasUnavailable
+                hasUnavailable,
+                pricing.freeDeliveryApplied(),
+                expressEligible
         );
     }
 }

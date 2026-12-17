@@ -76,9 +76,22 @@ async function loadCart() {
         }).join("");
 
         document.getElementById("summary-subtotal").textContent = formatPrice(cart.subtotal);
-        document.getElementById("summary-delivery").textContent = formatPrice(cart.deliveryFee);
+        document.getElementById("summary-delivery").textContent = cart.freeDeliveryApplied
+            ? "FREE (₹0.00)"
+            : formatPrice(cart.deliveryFee);
         document.getElementById("summary-discount").textContent = "-" + formatPrice(cart.discount);
         document.getElementById("summary-total").textContent = formatPrice(cart.total);
+
+        const badges = [];
+        if (cart.freeDeliveryApplied) {
+            badges.push(`<span class="badge text-bg-success">FREE_DELIVERY Active</span>`);
+        }
+        if (cart.expressDeliveryEligible) {
+            badges.push(`<span class="badge text-bg-primary">EXPRESS_DELIVERY Eligible</span>`);
+        }
+        document.getElementById("flag-badges").innerHTML = badges.join("");
+
+        await loadCheckoutFeatureFlags();
 
         const checkoutBtn = document.getElementById("place-order-btn");
         checkoutBtn.disabled = Boolean(cart.hasUnavailableItems);
@@ -117,16 +130,39 @@ async function removeCartItem(productId) {
     }
 }
 
+async function loadCheckoutFeatureFlags() {
+    try {
+        const [newUi, newPay] = await Promise.all([
+            apiRequest("/api/features/NEW_CHECKOUT_UI/evaluate").catch(() => ({ enabled: false })),
+            apiRequest("/api/features/NEW_PAYMENT_OPTION/evaluate").catch(() => ({ enabled: false }))
+        ]);
+
+        const uiBanner = document.getElementById("new-checkout-banner");
+        uiBanner.classList.toggle("d-none", !newUi.enabled);
+
+        const betaPay = document.getElementById("beta-payment-option");
+        betaPay.classList.toggle("d-none", !newPay.enabled);
+        if (!newPay.enabled) {
+            document.getElementById("pay-standard").checked = true;
+        }
+    } catch {
+        // Ignore non-fatal flag evaluation errors in UI preview.
+    }
+}
+
 async function placeDemoOrder() {
     const btn = document.getElementById("place-order-btn");
     const errBox = document.getElementById("checkout-error");
     errBox.classList.add("d-none");
     btn.disabled = true;
 
+    const selectedPayment =
+        document.querySelector('input[name="demo-payment-method"]:checked')?.value || "Pay on demo order";
+
     try {
         const order = await apiRequest("/api/orders", {
             method: "POST",
-            body: JSON.stringify({ paymentMethod: "Pay on demo order" })
+            body: JSON.stringify({ paymentMethod: selectedPayment })
         });
         window.location.href = `/orders.html?placed=${encodeURIComponent(order.id)}`;
     } catch (error) {

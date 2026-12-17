@@ -48,6 +48,10 @@
             <div class="col-lg-4">
                 <div class="sp-card p-4">
                     <h2 class="h5 fw-bold mb-3">Order Summary</h2>
+                    <div id="flag-badges" class="d-flex flex-wrap gap-2 mb-3"></div>
+                    <div id="new-checkout-banner" class="alert alert-info py-2 px-3 small d-none" role="status">
+                        Express Checkout UI enabled for your cohort!
+                    </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span class="text-secondary">Subtotal</span>
                         <span id="summary-subtotal">₹0.00</span>
@@ -66,8 +70,21 @@
                     </div>
 
                     <div class="border rounded-3 p-3 bg-light mb-3">
-                        <div class="fw-semibold small">Demo Payment Method</div>
-                        <div class="text-secondary small">Pay on demo order (no card details collected)</div>
+                        <div class="fw-semibold small mb-2">Demo Payment Method</div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="demo-payment-method"
+                                   id="pay-standard" value="Pay on demo order" checked>
+                            <label class="form-check-label small" for="pay-standard">
+                                Pay on demo order (no card details collected)
+                            </label>
+                        </div>
+                        <div id="beta-payment-option" class="form-check mt-1 d-none">
+                            <input class="form-check-input" type="radio" name="demo-payment-method"
+                                   id="pay-beta-upi" value="Pay on Demo UPI (Beta)">
+                            <label class="form-check-label small" for="pay-beta-upi">
+                                Pay on Demo UPI (Beta)
+                            </label>
+                        </div>
                     </div>
 
                     <div id="checkout-error" class="alert alert-danger d-none" role="alert"></div>

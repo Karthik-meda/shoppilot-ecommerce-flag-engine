@@ -4,6 +4,7 @@ import com.shoppilot.middleware.AuthMiddleware;
 import com.shoppilot.model.Order;
 import com.shoppilot.service.AuthService.UserProfile;
 import com.shoppilot.service.OrderService;
+import com.shoppilot.service.OrderService.PlaceOrderRequest;
 import io.javalin.Javalin;
 import io.javalin.http.Context;
 
@@ -28,7 +29,8 @@ public class OrderController {
 
     private void placeOrder(Context ctx) {
         UserProfile customer = ctx.attribute(AuthMiddleware.CURRENT_USER_ATTR);
-        Order created = orderService.placeDemoOrder(customer);
+        PlaceOrderRequest request = ctx.body().isBlank() ? null : ctx.bodyAsClass(PlaceOrderRequest.class);
+        Order created = orderService.placeDemoOrder(customer, request);
         ctx.status(201).json(created);
     }
 

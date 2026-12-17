@@ -24,11 +24,16 @@ import java.util.UUID;
 public class OrderService {
 
     public static final String DEMO_PAYMENT_METHOD = "Pay on demo order";
+    public static final String BETA_DEMO_PAYMENT_METHOD = "Pay on Demo UPI (Beta)";
+
+    public record PlaceOrderRequest(String paymentMethod) {
+    }
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
     private final ProductRepository productRepository;
     private final CartService cartService;
+    private final FeatureFlagService featureFlagService;
 
     public OrderService(
             OrderRepository orderRepository,
@@ -36,10 +41,21 @@ public class OrderService {
             ProductRepository productRepository,
             CartService cartService
     ) {
+        this(orderRepository, cartRepository, productRepository, cartService, null);
+    }
+
+    public OrderService(
+            OrderRepository orderRepository,
+            CartRepository cartRepository,
+            ProductRepository productRepository,
+            CartService cartService,
+            FeatureFlagService featureFlagService
+    ) {
         this.orderRepository = orderRepository;
         this.cartRepository = cartRepository;
         this.productRepository = productRepository;
         this.cartService = cartService;
+        this.featureFlagService = featureFlagService;
     }
 
     /**
@@ -47,6 +63,10 @@ public class OrderService {
      * recalculating all prices, fees, and totals strictly on the backend.
      */
     public Order placeDemoOrder(UserProfile customer) {
+        return placeDemoOrder(customer, null);
+    }
+
+    public Order placeDemoOrder(UserProfile customer, PlaceOrderRequest request) {
         List<CartItem> cartItems = cartRepository.findByCustomerId(customer.id());
         if (cartItems.isEmpty()) {
             throw new ValidationException("Cannot place order with an empty cart.");
@@ -77,6 +97,7 @@ public class OrderService {
         }
 
         PricingSummary pricing = cartService.calculatePricing(customer, subtotal);
+        String paymentMethod = resolveDemoPaymentMethod(customer, subtotal, request);
         String orderId = "ord-" + UUID.randomUUID().toString().substring(0, 8);
         String now = Instant.now().toString();
 
@@ -88,7 +109,7 @@ public class OrderService {
                 pricing.deliveryFee(),
                 pricing.discount(),
                 pricing.total(),
-                DEMO_PAYMENT_METHOD,
+                paymentMethod,
                 OrderStatus.PLACED,
                 now
         );
@@ -96,6 +117,22 @@ public class OrderService {
         orderRepository.save(order);
         cartRepository.clearCart(customer.id());
         return order;
+    }
+
+    private String resolveDemoPaymentMethod(
+            UserProfile customer,
+            BigDecimal subtotal,
+            PlaceOrderRequest request
+    ) {
+        if (request != null && BETA_DEMO_PAYMENT_METHOD.equals(request.paymentMethod())) {
+            boolean betaEnabled = featureFlagService != null
+                    && featureFlagService.isEnabledForUser("NEW_PAYMENT_OPTION", customer, subtotal);
+            if (!betaEnabled) {
+                throw new ValidationException("The selected demo payment option is currently disabled.");
+            }
+            return BETA_DEMO_PAYMENT_METHOD;
+        }
+        return DEMO_PAYMENT_METHOD;
     }
 
     public List<Order> listOrdersForCustomer(UserProfile customer) {
