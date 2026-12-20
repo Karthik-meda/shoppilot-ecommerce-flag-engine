@@ -20,35 +20,33 @@ function renderProductsTable(products) {
 
     if (!products.length) {
         tbody.innerHTML = "";
-        emptyBox.classList.remove("d-none");
+        emptyBox.classList.remove("hidden");
         return;
     }
 
-    emptyBox.classList.add("d-none");
+    emptyBox.classList.add("hidden");
     tbody.innerHTML = products.map((product) => `
         <tr>
             <td>
-                <div class="fw-semibold">${escapeHtml(product.name)}</div>
-                <div class="small text-secondary text-truncate" style="max-width: 260px;">
-                    ${escapeHtml(product.description || "No description")}
-                </div>
+                <div class="fw-bold">${escapeHtml(product.name)}</div>
+                <div class="text-small text-muted">${escapeHtml(product.description || "No description")}</div>
             </td>
-            <td><span class="badge text-bg-light border text-secondary">${escapeHtml(product.category)}</span></td>
-            <td class="fw-semibold">${formatPrice(product.price)}</td>
+            <td><span class="badge badge-light">${escapeHtml(product.category)}</span></td>
+            <td class="fw-bold">${formatPrice(product.price)}</td>
             <td>
-                <span class="badge ${product.available ? "text-bg-success" : "text-bg-secondary"}">
+                <span class="badge ${product.available ? "badge-success" : "badge-secondary"}">
                     ${product.available ? "Available" : "Unavailable"}
                 </span>
             </td>
-            <td class="small text-secondary">${escapeHtml(product.updatedAt ? product.updatedAt.replace("T", " ").slice(0, 19) : "")}</td>
-            <td class="text-end text-nowrap">
+            <td class="text-small text-muted">${escapeHtml(product.updatedAt ? product.updatedAt.replace("T", " ").slice(0, 19) : "")}</td>
+            <td class="text-right nowrap">
                 <button type="button"
-                        class="btn btn-sm btn-outline-primary me-1"
+                        class="btn btn-sm btn-outline-primary"
                         onclick="openEditModal('${escapeHtml(product.id)}')">
                     Edit
                 </button>
                 <button type="button"
-                        class="btn btn-sm ${product.available ? "btn-outline-warning" : "btn-outline-success"} me-1"
+                        class="btn btn-sm ${product.available ? "btn-outline-warning" : "btn-outline-success"}"
                         onclick="toggleAvailability('${escapeHtml(product.id)}')">
                     ${product.available ? "Deactivate" : "Activate"}
                 </button>
@@ -64,7 +62,7 @@ function renderProductsTable(products) {
 
 async function loadAdminProducts() {
     const errorBox = document.getElementById("admin-products-error");
-    errorBox.classList.add("d-none");
+    errorBox.classList.add("hidden");
 
     try {
         cachedProducts = await apiRequest("/api/admin/products");
@@ -72,7 +70,7 @@ async function loadAdminProducts() {
         renderProductsTable(cachedProducts);
     } catch (error) {
         errorBox.textContent = "Failed to load products: " + error.message;
-        errorBox.classList.remove("d-none");
+        errorBox.classList.remove("hidden");
     }
 }
 
@@ -81,8 +79,8 @@ function openCreateModal() {
     document.getElementById("product-id").value = "";
     document.getElementById("product-form").reset();
     document.getElementById("product-available").checked = true;
-    document.getElementById("product-form-error").classList.add("d-none");
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("productModal")).show();
+    document.getElementById("product-form-error").classList.add("hidden");
+    document.getElementById("productDialog").showModal();
 }
 
 function openEditModal(id) {
@@ -97,15 +95,15 @@ function openEditModal(id) {
     document.getElementById("product-description").value = product.description || "";
     document.getElementById("product-image-url").value = product.imageUrl || "";
     document.getElementById("product-available").checked = Boolean(product.available);
-    document.getElementById("product-form-error").classList.add("d-none");
+    document.getElementById("product-form-error").classList.add("hidden");
 
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("productModal")).show();
+    document.getElementById("productDialog").showModal();
 }
 
 async function handleProductSubmit(event) {
     event.preventDefault();
     const errorEl = document.getElementById("product-form-error");
-    errorEl.classList.add("d-none");
+    errorEl.classList.add("hidden");
 
     const id = document.getElementById("product-id").value.trim();
     const payload = {
@@ -132,11 +130,11 @@ async function handleProductSubmit(event) {
             showToast("Product added to catalogue.");
         }
 
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("productModal")).hide();
+        document.getElementById("productDialog").close();
         await loadAdminProducts();
     } catch (error) {
         errorEl.textContent = error.message;
-        errorEl.classList.remove("d-none");
+        errorEl.classList.remove("hidden");
     }
 }
 
@@ -170,7 +168,7 @@ function openDeleteModal(id) {
 
     pendingDeleteId = id;
     document.getElementById("delete-product-name").textContent = product.name;
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteModal")).show();
+    document.getElementById("deleteDialog").showModal();
 }
 
 async function confirmDelete(deactivateOnly) {
@@ -181,7 +179,7 @@ async function confirmDelete(deactivateOnly) {
         const result = await apiRequest(`/api/admin/products/${encodeURIComponent(pendingDeleteId)}${suffix}`, {
             method: "DELETE"
         });
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("deleteModal")).hide();
+        document.getElementById("deleteDialog").close();
         showToast(result.action === "deactivated" ? "Product marked unavailable." : "Product deleted.");
         pendingDeleteId = null;
         await loadAdminProducts();
@@ -194,7 +192,7 @@ async function confirmDelete(deactivateOnly) {
 
 async function loadDashboard() {
     const errorBox = document.getElementById("dash-error");
-    errorBox.classList.add("d-none");
+    errorBox.classList.add("hidden");
 
     try {
         const data = await apiRequest("/api/admin/dashboard");
@@ -207,23 +205,23 @@ async function loadDashboard() {
         const emptyEl = document.getElementById("dash-orders-empty");
         if (!data.recentOrders || !data.recentOrders.length) {
             tbody.innerHTML = "";
-            emptyEl.classList.remove("d-none");
+            emptyEl.classList.remove("hidden");
             return;
         }
-        emptyEl.classList.add("d-none");
+        emptyEl.classList.add("hidden");
         tbody.innerHTML = data.recentOrders.map((order) => `
             <tr>
                 <td><code>${escapeHtml(order.id)}</code></td>
-                <td class="small">${escapeHtml(order.customerId)}</td>
+                <td class="text-small">${escapeHtml(order.customerId)}</td>
                 <td>${order.items ? order.items.length : 0}</td>
-                <td class="fw-semibold">${formatPrice(order.total)}</td>
-                <td><span class="badge text-bg-success">${escapeHtml(order.status)}</span></td>
-                <td class="small text-secondary">${escapeHtml(order.createdAt ? order.createdAt.replace("T", " ").slice(0, 19) : "")}</td>
+                <td class="fw-bold">${formatPrice(order.total)}</td>
+                <td><span class="badge badge-success">${escapeHtml(order.status)}</span></td>
+                <td class="text-small text-muted">${escapeHtml(order.createdAt ? order.createdAt.replace("T", " ").slice(0, 19) : "")}</td>
             </tr>
         `).join("");
     } catch (error) {
         errorBox.textContent = "Failed to load dashboard metrics: " + error.message;
-        errorBox.classList.remove("d-none");
+        errorBox.classList.remove("hidden");
     }
 }
 
@@ -252,7 +250,7 @@ const PLACEHOLDER_BY_TYPE = {
 
 async function loadFeatureFlags() {
     const errorBox = document.getElementById("admin-flags-error");
-    errorBox.classList.add("d-none");
+    errorBox.classList.add("hidden");
 
     try {
         cachedFlags = await apiRequest("/api/admin/flags");
@@ -260,7 +258,7 @@ async function loadFeatureFlags() {
         populatePreviewFlagSelector(cachedFlags);
     } catch (error) {
         errorBox.textContent = "Failed to load feature flags: " + error.message;
-        errorBox.classList.remove("d-none");
+        errorBox.classList.remove("hidden");
     }
 }
 
@@ -270,27 +268,27 @@ function renderFlagsTable(flags) {
         <tr>
             <td>
                 <div class="fw-bold"><code>${escapeHtml(flag.key)}</code> &middot; ${escapeHtml(flag.name)}</div>
-                <div class="small text-secondary">${escapeHtml(flag.description || "")}</div>
+                <div class="text-small text-muted">${escapeHtml(flag.description || "")}</div>
             </td>
             <td>
-                <div class="form-check form-switch m-0">
-                    <input class="form-check-input" type="checkbox" role="switch"
+                <label class="switch-wrap">
+                    <input type="checkbox"
                            ${flag.enabled ? "checked" : ""}
                            aria-label="Toggle ${escapeHtml(flag.key)}"
                            onchange="toggleGlobalFlag('${escapeHtml(flag.id)}', this.checked)">
-                    <span class="badge ${flag.enabled ? "text-bg-success" : "text-bg-danger"} ms-1">
+                    <span class="badge ${flag.enabled ? "badge-success" : "badge-danger"}">
                         ${flag.enabled ? "ON" : "OFF"}
                     </span>
-                </div>
+                </label>
             </td>
-            <td class="small">${escapeHtml(flag.ruleSummary)}</td>
-            <td class="small text-secondary">${escapeHtml(flag.updatedAt ? flag.updatedAt.replace("T", " ").slice(0, 19) : "")}</td>
-            <td class="text-end text-nowrap">
-                <button type="button" class="btn btn-sm btn-outline-primary me-1"
+            <td class="text-small">${escapeHtml(flag.ruleSummary)}</td>
+            <td class="text-small text-muted">${escapeHtml(flag.updatedAt ? flag.updatedAt.replace("T", " ").slice(0, 19) : "")}</td>
+            <td class="text-right nowrap">
+                <button type="button" class="btn btn-sm btn-outline-primary"
                         onclick="openEditFlagModal('${escapeHtml(flag.id)}')">
                     Edit Rules
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-secondary"
+                <button type="button" class="btn btn-sm btn-outline"
                         onclick="selectFlagForPreview('${escapeHtml(flag.key)}')">
                     Preview
                 </button>
@@ -336,40 +334,32 @@ async function toggleGlobalFlag(id, nextEnabled) {
 function updateRuleEmptyHint() {
     const list = document.getElementById("rule-conditions-list");
     const hint = document.getElementById("rule-empty-hint");
-    hint.classList.toggle("d-none", list.children.length > 0);
+    hint.classList.toggle("hidden", list.children.length > 0);
 }
 
 function addConditionRow(condition = { type: "LOCATION", operator: "IN", value: "" }) {
     const list = document.getElementById("rule-conditions-list");
     const row = document.createElement("div");
-    row.className = "row g-2 align-items-center bg-white border rounded p-2 rule-condition-row";
+    row.className = "rule-condition-row";
 
     const type = condition.type || "LOCATION";
     const allowedOps = OPERATORS_BY_TYPE[type] || ["EQUALS"];
     const selectedOp = allowedOps.includes(condition.operator) ? condition.operator : allowedOps[0];
 
     row.innerHTML = `
-        <div class="col-md-4">
-            <select class="form-select form-select-sm cond-type">
-                <option value="MEMBERSHIP" ${type === "MEMBERSHIP" ? "selected" : ""}>Membership</option>
-                <option value="MIN_ORDER_AMOUNT" ${type === "MIN_ORDER_AMOUNT" ? "selected" : ""}>Min Order Amount</option>
-                <option value="LOCATION" ${type === "LOCATION" ? "selected" : ""}>Location (City)</option>
-                <option value="PERCENTAGE" ${type === "PERCENTAGE" ? "selected" : ""}>Percentage Rollout</option>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <select class="form-select form-select-sm cond-operator">
-                ${allowedOps.map((op) => `<option value="${op}" ${op === selectedOp ? "selected" : ""}>${op}</option>`).join("")}
-            </select>
-        </div>
-        <div class="col-md-4">
-            <input type="text" class="form-control form-control-sm cond-value"
-                   value="${escapeHtml(condition.value || "")}"
-                   placeholder="${escapeHtml(PLACEHOLDER_BY_TYPE[type] || "")}" required>
-        </div>
-        <div class="col-md-1 d-grid">
-            <button type="button" class="btn btn-sm btn-outline-danger remove-cond-btn" aria-label="Remove condition">&times;</button>
-        </div>
+        <select class="form-select form-select-sm cond-type">
+            <option value="MEMBERSHIP" ${type === "MEMBERSHIP" ? "selected" : ""}>Membership</option>
+            <option value="MIN_ORDER_AMOUNT" ${type === "MIN_ORDER_AMOUNT" ? "selected" : ""}>Min Order Amount</option>
+            <option value="LOCATION" ${type === "LOCATION" ? "selected" : ""}>Location (City)</option>
+            <option value="PERCENTAGE" ${type === "PERCENTAGE" ? "selected" : ""}>Percentage Rollout</option>
+        </select>
+        <select class="form-select form-select-sm cond-operator">
+            ${allowedOps.map((op) => `<option value="${op}" ${op === selectedOp ? "selected" : ""}>${op}</option>`).join("")}
+        </select>
+        <input type="text" class="form-control form-control-sm cond-value"
+               value="${escapeHtml(condition.value || "")}"
+               placeholder="${escapeHtml(PLACEHOLDER_BY_TYPE[type] || "")}" required>
+        <button type="button" class="btn btn-sm btn-outline-danger remove-cond-btn" aria-label="Remove condition">&times;</button>
     `;
 
     row.querySelector(".cond-type").addEventListener("change", (e) => {
@@ -398,9 +388,9 @@ function openCreateFlagModal() {
     document.getElementById("flag-enabled").checked = true;
     document.getElementById("rule-root-operator").value = "AND";
     document.getElementById("rule-conditions-list").innerHTML = "";
-    document.getElementById("flag-form-error").classList.add("d-none");
+    document.getElementById("flag-form-error").classList.add("hidden");
     updateRuleEmptyHint();
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("flagModal")).show();
+    document.getElementById("flagDialog").showModal();
 }
 
 function openEditFlagModal(id) {
@@ -414,7 +404,7 @@ function openEditFlagModal(id) {
     document.getElementById("flag-name").value = flag.name;
     document.getElementById("flag-description").value = flag.description || "";
     document.getElementById("flag-enabled").checked = Boolean(flag.enabled);
-    document.getElementById("flag-form-error").classList.add("d-none");
+    document.getElementById("flag-form-error").classList.add("hidden");
 
     const rc = flag.ruleConfig || { operator: "AND", conditions: [], groups: [] };
     document.getElementById("rule-root-operator").value = rc.operator || "AND";
@@ -430,13 +420,13 @@ function openEditFlagModal(id) {
     flatConditions.forEach((c) => addConditionRow(c));
     updateRuleEmptyHint();
 
-    bootstrap.Modal.getOrCreateInstance(document.getElementById("flagModal")).show();
+    document.getElementById("flagDialog").showModal();
 }
 
 async function handleFlagSubmit(event) {
     event.preventDefault();
     const errorEl = document.getElementById("flag-form-error");
-    errorEl.classList.add("d-none");
+    errorEl.classList.add("hidden");
 
     const id = document.getElementById("flag-id").value.trim();
     const conditions = Array.from(document.querySelectorAll(".rule-condition-row")).map((row) => ({
@@ -471,11 +461,11 @@ async function handleFlagSubmit(event) {
             });
             showToast("Feature flag created.");
         }
-        bootstrap.Modal.getOrCreateInstance(document.getElementById("flagModal")).hide();
+        document.getElementById("flagDialog").close();
         await Promise.all([loadFeatureFlags(), loadAuditLogs()]);
     } catch (error) {
         errorEl.textContent = error.message;
-        errorEl.classList.remove("d-none");
+        errorEl.classList.remove("hidden");
     }
 }
 
@@ -497,10 +487,10 @@ async function handlePreviewSubmit(event) {
         });
 
         const detailsHtml = (result.details || []).length
-            ? `<ul class="small mb-0 mt-2">
+            ? `<ul class="text-small" style="margin: 0.5rem 0 0; padding-left: 1.25rem;">
                 ${result.details.map((d) => `
-                    <li>
-                        <span class="badge ${d.matched ? "text-bg-success" : "text-bg-secondary"} me-1">
+                    <li style="margin-bottom: 0.2rem;">
+                        <span class="badge ${d.matched ? "badge-success" : "badge-secondary"}">
                             ${d.matched ? "MATCH" : "MISS"}
                         </span>
                         <code>${escapeHtml(d.ruleDescription)}</code>
@@ -509,19 +499,20 @@ async function handlePreviewSubmit(event) {
                </ul>`
             : "";
 
-        box.className = `mt-3 alert ${result.enabled ? "alert-success" : "alert-secondary"} mb-0`;
+        box.className = `alert ${result.enabled ? "alert-success" : "alert-secondary"}`;
+        box.style.marginTop = "1rem";
+        box.style.marginBottom = "0";
         box.innerHTML = `
-            <div class="d-flex justify-content-between align-items-center">
-                <strong>${escapeHtml(result.flagKey)} &rarr; ${result.enabled ? "TRUE (Enabled)" : "FALSE (Disabled)"}</strong>
-            </div>
-            <div class="small mt-1">${escapeHtml(result.reason)}</div>
+            <div><strong>${escapeHtml(result.flagKey)} &rarr; ${result.enabled ? "TRUE (Enabled)" : "FALSE (Disabled)"}</strong></div>
+            <div class="text-small" style="margin-top: 0.25rem;">${escapeHtml(result.reason)}</div>
             ${detailsHtml}
         `;
-        box.classList.remove("d-none");
+        box.classList.remove("hidden");
     } catch (error) {
-        box.className = "mt-3 alert alert-danger mb-0";
+        box.className = "alert alert-danger";
+        box.style.marginTop = "1rem";
         box.textContent = error.message;
-        box.classList.remove("d-none");
+        box.classList.remove("hidden");
     }
 }
 
@@ -534,17 +525,17 @@ async function loadAuditLogs() {
         const logs = await apiRequest("/api/admin/audit-logs");
         if (!logs.length) {
             tbody.innerHTML = "";
-            emptyEl.classList.remove("d-none");
+            emptyEl.classList.remove("hidden");
             return;
         }
-        emptyEl.classList.add("d-none");
+        emptyEl.classList.add("hidden");
         tbody.innerHTML = logs.map((entry) => `
             <tr>
-                <td class="small">${escapeHtml(entry.actorUserId)}</td>
-                <td><span class="badge text-bg-light border">${escapeHtml(entry.action)}</span></td>
+                <td class="text-small">${escapeHtml(entry.actorUserId)}</td>
+                <td><span class="badge badge-light">${escapeHtml(entry.action)}</span></td>
                 <td><code>${escapeHtml(entry.targetKey)}</code></td>
-                <td class="small">${escapeHtml(entry.summary)}</td>
-                <td class="small text-secondary">${escapeHtml(entry.timestamp ? entry.timestamp.replace("T", " ").slice(0, 19) : "")}</td>
+                <td class="text-small">${escapeHtml(entry.summary)}</td>
+                <td class="text-small text-muted">${escapeHtml(entry.timestamp ? entry.timestamp.replace("T", " ").slice(0, 19) : "")}</td>
             </tr>
         `).join("");
     } catch (error) {
@@ -552,9 +543,20 @@ async function loadAuditLogs() {
     }
 }
 
-// ---------------- Shared Admin Bootstrap ----------------
+// ---------------- Shared Admin Setup ----------------
+
+function wireDialogCloseButtons() {
+    document.querySelectorAll("[data-close-dialog]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const dialogId = btn.getAttribute("data-close-dialog");
+            document.getElementById(dialogId)?.close();
+        });
+    });
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
+    wireDialogCloseButtons();
+
     const user = await fetchCurrentUser();
     if (!user) {
         window.location.href = `/login.html?next=${encodeURIComponent(window.location.pathname)}`;
@@ -562,11 +564,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (user.role !== "ADMIN") {
-        document.getElementById("admin-access-denied").classList.remove("d-none");
+        document.getElementById("admin-access-denied").classList.remove("hidden");
         return;
     }
 
-    document.getElementById("admin-shell").classList.remove("d-none");
+    document.getElementById("admin-shell").classList.remove("hidden");
     document.getElementById("admin-user-label").textContent = user.displayName;
     document.getElementById("admin-logout-btn").addEventListener("click", logoutUser);
 

@@ -7,11 +7,11 @@ async function loadCart() {
         const cart = await apiRequest("/api/cart");
 
         if (!cart.items || !cart.items.length) {
-            contentEl.classList.add("d-none");
+            contentEl.classList.add("hidden");
             stateEl.innerHTML = `
-                <div class="sp-card p-5 text-center">
-                    <h2 class="h5 fw-semibold mb-2">Your cart is empty</h2>
-                    <p class="text-secondary mb-3">Browse the ShopPilot catalogue to add available items.</p>
+                <div class="sp-card card-pad-lg center-state">
+                    <h2 class="section-title">Your cart is empty</h2>
+                    <p class="text-muted">Browse the ShopPilot catalogue to add available items.</p>
                     <a href="/" class="btn btn-accent">Browse Catalogue</a>
                 </div>
             `;
@@ -20,50 +20,43 @@ async function loadCart() {
         }
 
         stateEl.innerHTML = "";
-        contentEl.classList.remove("d-none");
+        contentEl.classList.remove("hidden");
 
         const warningEl = document.getElementById("cart-unavailable-warning");
-        if (cart.hasUnavailableItems) {
-            warningEl.classList.remove("d-none");
-        } else {
-            warningEl.classList.add("d-none");
-        }
+        warningEl.classList.toggle("hidden", !cart.hasUnavailableItems);
 
         const itemsContainer = document.getElementById("cart-items-list");
         itemsContainer.innerHTML = cart.items.map((item) => {
             const imgSrc = escapeHtml(resolveProductImage(item.imageUrl));
             const detailUrl = `/product.html?id=${encodeURIComponent(item.productId)}`;
             return `
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 py-3 border-bottom">
-                    <div class="d-flex align-items-center gap-3">
+                <div class="cart-item-row">
+                    <div class="flex-row">
                         <img src="${imgSrc}"
                              alt="${escapeHtml(item.name)}"
-                             class="rounded border"
-                             style="width: 72px; height: 54px; object-fit: cover;"
+                             class="cart-item-thumb"
                              onerror="this.onerror=null;this.src='${FALLBACK_PRODUCT_SVG}';">
                         <div>
-                            <a href="${detailUrl}" class="fw-semibold text-decoration-none text-dark">
+                            <a href="${detailUrl}" class="fw-bold" style="text-decoration:none;color:inherit;">
                                 ${escapeHtml(item.name)}
                             </a>
-                            <div class="small text-secondary">
+                            <div class="text-small text-muted">
                                 ${escapeHtml(item.category)} &middot; ${formatPrice(item.unitPrice)} each
-                                ${item.available
-                                    ? ""
-                                    : `<span class="badge text-bg-danger ms-2">Unavailable</span>`}
+                                ${item.available ? "" : `<span class="badge badge-danger">Unavailable</span>`}
                             </div>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="input-group input-group-sm" style="width: 112px;">
-                            <button type="button" class="btn btn-outline-secondary"
+                    <div class="flex-row">
+                        <div class="qty-stepper">
+                            <button type="button"
                                     onclick="changeQuantity('${escapeHtml(item.productId)}', ${item.quantity - 1})">-</button>
-                            <span class="form-control text-center bg-white">${item.quantity}</span>
-                            <button type="button" class="btn btn-outline-secondary"
+                            <span>${item.quantity}</span>
+                            <button type="button"
                                     ${item.available ? "" : "disabled"}
                                     onclick="changeQuantity('${escapeHtml(item.productId)}', ${item.quantity + 1})">+</button>
                         </div>
-                        <div class="fw-semibold text-end" style="min-width: 96px;">
+                        <div class="fw-bold text-right" style="min-width: 90px;">
                             ${formatPrice(item.lineTotal)}
                         </div>
                         <button type="button" class="btn btn-sm btn-outline-danger"
@@ -84,22 +77,37 @@ async function loadCart() {
 
         const badges = [];
         if (cart.freeDeliveryApplied) {
-            badges.push(`<span class="badge text-bg-success">FREE_DELIVERY Active</span>`);
+            badges.push(`<span class="badge badge-success">FREE_DELIVERY Active</span>`);
         }
         if (cart.expressDeliveryEligible) {
-            badges.push(`<span class="badge text-bg-primary">EXPRESS_DELIVERY Eligible</span>`);
+            badges.push(`<span class="badge badge-primary">EXPRESS_DELIVERY Eligible</span>`);
         }
-        document.getElementById("flag-badges").innerHTML = badges.join("");
+        document.getElementById("flag-badges").innerHTML = badges.join(" ");
 
         await loadCheckoutFeatureFlags();
 
-        const checkoutBtn = document.getElementById("place-order-btn");
-        checkoutBtn.disabled = Boolean(cart.hasUnavailableItems);
-
+        document.getElementById("place-order-btn").disabled = Boolean(cart.hasUnavailableItems);
         await refreshCartBadge();
     } catch (error) {
-        contentEl.classList.add("d-none");
+        contentEl.classList.add("hidden");
         stateEl.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
+    }
+}
+
+async function loadCheckoutFeatureFlags() {
+    try {
+        const [newUi, newPay] = await Promise.all([
+            apiRequest("/api/features/NEW_CHECKOUT_UI/evaluate").catch(() => ({ enabled: false })),
+            apiRequest("/api/features/NEW_PAYMENT_OPTION/evaluate").catch(() => ({ enabled: false }))
+        ]);
+
+        document.getElementById("new-checkout-banner").classList.toggle("hidden", !newUi.enabled);
+        document.getElementById("beta-payment-option").classList.toggle("hidden", !newPay.enabled);
+        if (!newPay.enabled) {
+            document.getElementById("pay-standard").checked = true;
+        }
+    } catch {
+        // Ignore non-fatal flag evaluation errors in UI preview.
     }
 }
 
@@ -130,30 +138,10 @@ async function removeCartItem(productId) {
     }
 }
 
-async function loadCheckoutFeatureFlags() {
-    try {
-        const [newUi, newPay] = await Promise.all([
-            apiRequest("/api/features/NEW_CHECKOUT_UI/evaluate").catch(() => ({ enabled: false })),
-            apiRequest("/api/features/NEW_PAYMENT_OPTION/evaluate").catch(() => ({ enabled: false }))
-        ]);
-
-        const uiBanner = document.getElementById("new-checkout-banner");
-        uiBanner.classList.toggle("d-none", !newUi.enabled);
-
-        const betaPay = document.getElementById("beta-payment-option");
-        betaPay.classList.toggle("d-none", !newPay.enabled);
-        if (!newPay.enabled) {
-            document.getElementById("pay-standard").checked = true;
-        }
-    } catch {
-        // Ignore non-fatal flag evaluation errors in UI preview.
-    }
-}
-
 async function placeDemoOrder() {
     const btn = document.getElementById("place-order-btn");
     const errBox = document.getElementById("checkout-error");
-    errBox.classList.add("d-none");
+    errBox.classList.add("hidden");
     btn.disabled = true;
 
     const selectedPayment =
@@ -167,7 +155,7 @@ async function placeDemoOrder() {
         window.location.href = `/orders.html?placed=${encodeURIComponent(order.id)}`;
     } catch (error) {
         errBox.textContent = error.message;
-        errBox.classList.remove("d-none");
+        errBox.classList.remove("hidden");
         btn.disabled = false;
     }
 }
@@ -180,10 +168,10 @@ document.addEventListener("shoppilot:auth-ready", async (event) => {
     }
     if (user.role !== "CUSTOMER") {
         document.getElementById("cart-state").innerHTML = `
-            <div class="sp-card p-5 text-center">
-                <h2 class="h5 fw-semibold mb-2">Customer Account Required</h2>
-                <p class="text-secondary mb-3">Demo checkout is available for customer accounts only.</p>
-                <a href="/admin/products.html" class="btn btn-outline-primary">Back to Admin Panel</a>
+            <div class="sp-card card-pad-lg center-state">
+                <h2 class="section-title">Customer Account Required</h2>
+                <p class="text-muted">Demo checkout is available for customer accounts only.</p>
+                <a href="/admin/dashboard.html" class="btn btn-outline-primary">Back to Admin Panel</a>
             </div>
         `;
         return;

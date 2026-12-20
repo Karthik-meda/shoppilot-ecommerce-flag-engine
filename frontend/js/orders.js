@@ -8,7 +8,7 @@ async function loadOrders() {
     if (placedId) {
         const banner = document.getElementById("order-placed-banner");
         document.getElementById("placed-order-id").textContent = placedId;
-        banner.classList.remove("d-none");
+        banner.classList.remove("hidden");
     }
 
     try {
@@ -16,9 +16,9 @@ async function loadOrders() {
         if (!orders.length) {
             listEl.innerHTML = "";
             stateEl.innerHTML = `
-                <div class="sp-card p-5 text-center">
-                    <h2 class="h5 fw-semibold mb-2">No orders placed yet</h2>
-                    <p class="text-secondary mb-3">Add products to your cart and complete a demo checkout.</p>
+                <div class="sp-card card-pad-lg center-state">
+                    <h2 class="section-title">No orders placed yet</h2>
+                    <p class="text-muted">Add products to your cart and complete a demo checkout.</p>
                     <a href="/" class="btn btn-accent">Shop Catalogue</a>
                 </div>
             `;
@@ -27,48 +27,48 @@ async function loadOrders() {
 
         stateEl.innerHTML = "";
         listEl.innerHTML = orders.map((order) => `
-            <div class="sp-card p-4 mb-3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <article class="sp-card order-card">
+                <div class="order-header">
                     <div>
                         <div class="fw-bold">Order <code>${escapeHtml(order.id)}</code></div>
-                        <div class="small text-secondary">
+                        <div class="text-small text-muted">
                             Placed on ${escapeHtml(order.createdAt ? order.createdAt.replace("T", " ").slice(0, 19) : "")}
                             &middot; ${escapeHtml(order.paymentMethod || "Pay on demo order")}
                         </div>
                     </div>
-                    <span class="badge text-bg-success">${escapeHtml(order.status)}</span>
+                    <span class="badge badge-success">${escapeHtml(order.status)}</span>
                 </div>
 
-                <div class="table-responsive mb-3">
-                    <table class="table table-sm align-middle mb-0">
+                <div class="table-wrap">
+                    <table class="sp-table">
                         <thead>
                             <tr>
                                 <th>Item</th>
-                                <th class="text-end">Unit Price</th>
-                                <th class="text-end">Qty</th>
-                                <th class="text-end">Line Total</th>
+                                <th class="text-right">Unit Price</th>
+                                <th class="text-right">Qty</th>
+                                <th class="text-right">Line Total</th>
                             </tr>
                         </thead>
                         <tbody>
                             ${order.items.map((item) => `
                                 <tr>
                                     <td>${escapeHtml(item.productName)}</td>
-                                    <td class="text-end">${formatPrice(item.unitPrice)}</td>
-                                    <td class="text-end">${item.quantity}</td>
-                                    <td class="text-end fw-semibold">${formatPrice(item.lineTotal)}</td>
+                                    <td class="text-right">${formatPrice(item.unitPrice)}</td>
+                                    <td class="text-right">${item.quantity}</td>
+                                    <td class="text-right fw-bold">${formatPrice(item.lineTotal)}</td>
                                 </tr>
                             `).join("")}
                         </tbody>
                     </table>
                 </div>
 
-                <div class="d-flex flex-wrap justify-content-end gap-4 small pt-2 border-top">
+                <div class="order-totals">
                     <span>Subtotal: <strong>${formatPrice(order.subtotal)}</strong></span>
                     <span>Delivery: <strong>${formatPrice(order.deliveryFee)}</strong></span>
                     <span>Discount: <strong>-${formatPrice(order.discount)}</strong></span>
-                    <span class="fs-6 text-primary">Total: <strong>${formatPrice(order.total)}</strong></span>
+                    <span class="fw-bold" style="color:var(--sp-accent);">Total: ${formatPrice(order.total)}</span>
                 </div>
-            </div>
+            </article>
         `).join("");
     } catch (error) {
         stateEl.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
@@ -83,10 +83,10 @@ document.addEventListener("shoppilot:auth-ready", async (event) => {
     }
     if (user.role !== "CUSTOMER") {
         document.getElementById("orders-state").innerHTML = `
-            <div class="sp-card p-5 text-center">
-                <h2 class="h5 fw-semibold mb-2">Customer Account Required</h2>
-                <p class="text-secondary mb-3">Order history belongs to customer accounts.</p>
-                <a href="/admin/products.html" class="btn btn-outline-primary">Back to Admin Panel</a>
+            <div class="sp-card card-pad-lg center-state">
+                <h2 class="section-title">Customer Account Required</h2>
+                <p class="text-muted">Order history belongs to customer accounts.</p>
+                <a href="/admin/dashboard.html" class="btn btn-outline-primary">Back to Admin Panel</a>
             </div>
         `;
         return;

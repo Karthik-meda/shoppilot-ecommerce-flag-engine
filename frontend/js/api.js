@@ -77,24 +77,21 @@ function showToast(message, variant = "success") {
     if (!container) {
         container = document.createElement("div");
         container.id = "sp-toast-container";
-        container.className = "toast-container sp-toast-container";
+        container.className = "sp-toast-container";
         document.body.appendChild(container);
     }
 
-    const bgClass = variant === "danger" ? "text-bg-danger" : "text-bg-success";
     const toastEl = document.createElement("div");
-    toastEl.className = `toast align-items-center ${bgClass} border-0`;
+    toastEl.className = `sp-toast ${variant === "danger" ? "sp-toast-danger" : "sp-toast-success"}`;
     toastEl.setAttribute("role", "status");
     toastEl.setAttribute("aria-live", "polite");
     toastEl.innerHTML = `
-        <div class="d-flex">
-            <div class="toast-body">${escapeHtml(message)}</div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-        </div>
+        <span>${escapeHtml(message)}</span>
+        <button type="button" class="sp-toast-close" aria-label="Close">&times;</button>
     `;
 
+    const removeToast = () => toastEl.remove();
+    toastEl.querySelector(".sp-toast-close").addEventListener("click", removeToast);
     container.appendChild(toastEl);
-    const toast = new bootstrap.Toast(toastEl, { delay: 3200 });
-    toastEl.addEventListener("hidden.bs.toast", () => toastEl.remove());
-    toast.show();
+    setTimeout(removeToast, 3200);
 }

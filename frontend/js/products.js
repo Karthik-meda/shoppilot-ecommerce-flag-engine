@@ -6,10 +6,10 @@ async function loadHealthBadge() {
 
     try {
         const data = await apiRequest("/health");
-        badge.className = "badge text-bg-success";
+        badge.className = "badge badge-success";
         badge.textContent = `API ${data.status || "UP"}`;
     } catch {
-        badge.className = "badge text-bg-danger";
+        badge.className = "badge badge-danger";
         badge.textContent = "API Offline";
     }
 }
@@ -71,8 +71,8 @@ async function loadCatalogue() {
     if (!grid || !stateBox) return;
 
     stateBox.innerHTML = `
-        <div class="text-center py-5 text-secondary">
-            <div class="spinner-border text-primary mb-2" role="status"></div>
+        <div class="center-state">
+            <div class="spinner" role="status"></div>
             <div>Loading products...</div>
         </div>
     `;
@@ -94,11 +94,11 @@ async function loadCatalogue() {
 
         if (!products.length) {
             stateBox.innerHTML = `
-                <div class="sp-card p-5 text-center">
-                    <h2 class="h5 fw-semibold mb-2">
+                <div class="sp-card card-pad-lg center-state">
+                    <h2 class="section-title">
                         ${hasFilters ? "No matching products found" : "No products available yet"}
                     </h2>
-                    <p class="text-secondary mb-3">
+                    <p class="text-muted">
                         ${hasFilters
                             ? "Try adjusting your search keywords, category, or price range."
                             : "Check back soon or sign in as an administrator to add items."}
@@ -116,39 +116,37 @@ async function loadCatalogue() {
             const imgSrc = escapeHtml(resolveProductImage(product.imageUrl));
             const detailUrl = `/product.html?id=${encodeURIComponent(product.id)}`;
             return `
-                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
-                    <div class="card sp-card product-card h-100">
-                        <div class="product-img-wrap">
-                            <img src="${imgSrc}"
-                                 alt="${escapeHtml(product.name)}"
-                                 onerror="this.onerror=null;this.src='${FALLBACK_PRODUCT_SVG}';">
+                <article class="sp-card product-card">
+                    <div class="product-img-wrap">
+                        <img src="${imgSrc}"
+                             alt="${escapeHtml(product.name)}"
+                             onerror="this.onerror=null;this.src='${FALLBACK_PRODUCT_SVG}';">
+                    </div>
+                    <div class="product-card-body">
+                        <div class="flex-between">
+                            <span class="badge badge-light">${escapeHtml(product.category)}</span>
+                            <span class="badge ${product.available ? "badge-success" : "badge-secondary"}">
+                                ${product.available ? "In Stock" : "Unavailable"}
+                            </span>
                         </div>
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                                <span class="badge text-bg-light border text-secondary">${escapeHtml(product.category)}</span>
-                                <span class="badge ${product.available ? "text-bg-success" : "text-bg-secondary"}">
-                                    ${product.available ? "In Stock" : "Unavailable"}
-                                </span>
+                        <h2 class="product-card-title">${escapeHtml(product.name)}</h2>
+                        <p class="product-card-desc">
+                            ${escapeHtml(product.description || "No description provided.")}
+                        </p>
+                        <div class="product-card-footer">
+                            <div class="flex-between">
+                                <span class="product-price">${formatPrice(product.price)}</span>
+                                <a href="${detailUrl}" class="btn btn-sm btn-outline">Details</a>
                             </div>
-                            <h2 class="h6 fw-semibold mb-1">${escapeHtml(product.name)}</h2>
-                            <p class="small text-secondary flex-grow-1 mb-3">
-                                ${escapeHtml(product.description || "No description provided.")}
-                            </p>
-                            <div class="pt-2 border-top">
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span class="product-price fs-5">${formatPrice(product.price)}</span>
-                                    <a href="${detailUrl}" class="btn btn-sm btn-outline-secondary">Details</a>
-                                </div>
-                                <button type="button"
-                                        class="btn btn-sm btn-accent w-100"
-                                        ${product.available ? "" : "disabled"}
-                                        onclick="addToCart('${escapeHtml(product.id)}', 1)">
-                                    ${product.available ? "Add to Cart" : "Unavailable"}
-                                </button>
-                            </div>
+                            <button type="button"
+                                    class="btn btn-sm btn-accent btn-full"
+                                    ${product.available ? "" : "disabled"}
+                                    onclick="addToCart('${escapeHtml(product.id)}', 1)">
+                                ${product.available ? "Add to Cart" : "Unavailable"}
+                            </button>
                         </div>
                     </div>
-                </div>
+                </article>
             `;
         }).join("");
     } catch (error) {
@@ -161,10 +159,7 @@ async function loadCatalogue() {
 }
 
 function clearCatalogueFilters() {
-    const form = document.getElementById("catalogue-filter-form");
-    if (form) {
-        form.reset();
-    }
+    document.getElementById("catalogue-filter-form")?.reset();
     loadCatalogue();
 }
 
@@ -177,7 +172,7 @@ async function loadProductDetail() {
     if (!id) {
         container.innerHTML = `
             <div class="alert alert-warning">
-                Missing product ID. <a href="/" class="alert-link">Return to catalogue</a>.
+                Missing product ID. <a href="/">Return to catalogue</a>.
             </div>
         `;
         return;
@@ -187,34 +182,36 @@ async function loadProductDetail() {
         const product = await apiRequest(`/api/products/${encodeURIComponent(id)}`);
         const imgSrc = escapeHtml(resolveProductImage(product.imageUrl));
         container.innerHTML = `
-            <div class="sp-card p-4 p-md-5">
-                <div class="row g-4 align-items-start">
-                    <div class="col-md-5">
+            <div class="sp-card card-pad-lg">
+                <div class="detail-grid">
+                    <div>
                         <img class="product-detail-img"
                              src="${imgSrc}"
                              alt="${escapeHtml(product.name)}"
                              onerror="this.onerror=null;this.src='${FALLBACK_PRODUCT_SVG}';">
                     </div>
-                    <div class="col-md-7">
-                        <div class="d-flex flex-wrap gap-2 mb-2">
-                            <span class="badge text-bg-light border text-secondary">${escapeHtml(product.category)}</span>
-                            <span class="badge ${product.available ? "text-bg-success" : "text-bg-secondary"}">
+                    <div>
+                        <div class="flex-row" style="margin-bottom: 0.75rem;">
+                            <span class="badge badge-light">${escapeHtml(product.category)}</span>
+                            <span class="badge ${product.available ? "badge-success" : "badge-secondary"}">
                                 ${product.available ? "Available" : "Currently Unavailable"}
                             </span>
                         </div>
-                        <h1 class="h2 fw-bold mb-2">${escapeHtml(product.name)}</h1>
-                        <div class="product-price fs-3 mb-3">${formatPrice(product.price)}</div>
-                        <p class="text-secondary mb-4">
+                        <h1 class="page-title">${escapeHtml(product.name)}</h1>
+                        <div class="product-price" style="font-size: 1.5rem; margin: 0.65rem 0 1rem;">
+                            ${formatPrice(product.price)}
+                        </div>
+                        <p class="text-muted" style="margin-bottom: 1rem;">
                             ${escapeHtml(product.description || "No description provided.")}
                         </p>
-                        <div class="small text-muted mb-4">
+                        <div class="text-small text-muted" style="margin-bottom: 1.25rem;">
                             Product ID: <code>${escapeHtml(product.id)}</code>
                         </div>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <a href="/" class="btn btn-outline-secondary">Back to Catalogue</a>
-                            <div class="input-group" style="width: 120px;">
-                                <span class="input-group-text">Qty</span>
-                                <input id="detail-qty" type="number" class="form-control" value="1" min="1" max="50"
+                        <div class="flex-row">
+                            <a href="/" class="btn btn-outline">Back to Catalogue</a>
+                            <div class="qty-box">
+                                <span class="qty-prefix">Qty</span>
+                                <input id="detail-qty" type="number" value="1" min="1" max="50"
                                        ${product.available ? "" : "disabled"}>
                             </div>
                             <button id="detail-add-btn" type="button" class="btn btn-accent"
@@ -237,7 +234,7 @@ async function loadProductDetail() {
     } catch (error) {
         container.innerHTML = `
             <div class="alert alert-danger">
-                ${escapeHtml(error.message)}. <a href="/" class="alert-link">Back to catalogue</a>.
+                ${escapeHtml(error.message)}. <a href="/">Back to catalogue</a>.
             </div>
         `;
     }

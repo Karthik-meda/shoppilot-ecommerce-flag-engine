@@ -53,19 +53,19 @@ async function renderNavbarAuth() {
     }
 
     const roleLinks = user.role === "ADMIN"
-        ? `<a href="/admin/dashboard.html" class="btn btn-sm btn-outline-secondary">Admin Dashboard</a>`
+        ? `<a href="/admin/dashboard.html" class="btn btn-sm btn-outline">Admin Dashboard</a>`
         : `
-            <a href="/orders.html" class="btn btn-sm btn-outline-secondary">My Orders</a>
-            <a href="/cart.html" class="btn btn-sm btn-outline-primary position-relative">
-                Cart <span id="nav-cart-count" class="badge text-bg-primary ms-1">0</span>
+            <a href="/orders.html" class="btn btn-sm btn-outline">My Orders</a>
+            <a href="/cart.html" class="btn btn-sm btn-outline-primary">
+                Cart <span id="nav-cart-count" class="badge badge-primary">0</span>
             </a>
         `;
 
     container.innerHTML = `
         ${roleLinks}
-        <span class="small text-secondary d-none d-md-inline">
+        <span class="text-small text-muted">
             <strong>${escapeHtml(user.displayName)}</strong>
-            <span class="badge text-bg-light border ms-1">${escapeHtml(user.role)}</span>
+            <span class="badge badge-light">${escapeHtml(user.role)}</span>
         </span>
         <button id="logout-btn" type="button" class="btn btn-sm btn-outline-danger">Logout</button>
     `;
@@ -82,14 +82,14 @@ function initLoginPage() {
 
     const params = new URLSearchParams(window.location.search);
     if (params.get("registered") === "1") {
-        document.getElementById("login-registered-alert")?.classList.remove("d-none");
+        document.getElementById("login-registered-alert")?.classList.remove("hidden");
     }
 
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const errorBox = document.getElementById("login-error");
         const submitBtn = document.getElementById("login-submit-btn");
-        errorBox.classList.add("d-none");
+        errorBox.classList.add("hidden");
         submitBtn.disabled = true;
 
         try {
@@ -111,7 +111,7 @@ function initLoginPage() {
             }
         } catch (error) {
             errorBox.textContent = error.message;
-            errorBox.classList.remove("d-none");
+            errorBox.classList.remove("hidden");
         } finally {
             submitBtn.disabled = false;
         }
@@ -126,7 +126,7 @@ function initRegisterPage() {
         event.preventDefault();
         const errorBox = document.getElementById("register-error");
         const submitBtn = document.getElementById("register-submit-btn");
-        errorBox.classList.add("d-none");
+        errorBox.classList.add("hidden");
         submitBtn.disabled = true;
 
         try {
@@ -142,7 +142,7 @@ function initRegisterPage() {
             window.location.href = "/login.html?registered=1";
         } catch (error) {
             errorBox.textContent = error.message;
-            errorBox.classList.remove("d-none");
+            errorBox.classList.remove("hidden");
         } finally {
             submitBtn.disabled = false;
         }

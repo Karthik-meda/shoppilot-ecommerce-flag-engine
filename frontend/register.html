@@ -4,63 +4,54 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ShopPilot — Register</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          rel="stylesheet"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-    <header class="sp-navbar py-3">
-        <div class="container d-flex justify-content-between align-items-center">
-            <a href="/" class="sp-brand fs-4">ShopPilot</a>
-            <a href="/" class="btn btn-sm btn-outline-secondary">Back to Catalogue</a>
+    <header class="sp-navbar">
+        <div class="container flex-between">
+            <a href="/" class="sp-brand">ShopPilot</a>
+            <a href="/" class="btn btn-sm btn-outline">Back to Catalogue</a>
         </div>
     </header>
 
-    <main class="container py-5 flex-grow-1">
-        <div class="row justify-content-center">
-            <div class="col-md-6 col-lg-5">
-                <div class="sp-card p-4 p-md-5">
-                    <h1 class="h3 fw-bold mb-1">Create Customer Account</h1>
-                    <p class="text-secondary mb-4">Register once to shop and track demo orders.</p>
+    <main class="container page-main">
+        <div class="container-narrow">
+            <div class="sp-card card-pad-lg">
+                <h1 class="page-title">Create Customer Account</h1>
+                <p class="text-muted" style="margin-top: 0; margin-bottom: 1.25rem;">Register once to shop and track demo orders.</p>
 
-                    <div id="register-error" class="alert alert-danger d-none" role="alert"></div>
+                <div id="register-error" class="alert alert-danger hidden" role="alert"></div>
 
-                    <form id="register-form">
-                        <div class="mb-3">
-                            <label for="reg-name" class="form-label">Display Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="reg-name" required autocomplete="name">
-                        </div>
-                        <div class="mb-3">
-                            <label for="reg-id" class="form-label">Email or User ID <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="reg-id" required autocomplete="username">
-                        </div>
-                        <div class="mb-3">
-                            <label for="reg-password" class="form-label">Password <span class="text-danger">*</span></label>
-                            <input type="password" class="form-control" id="reg-password" minlength="6" required autocomplete="new-password">
-                            <div class="form-text">Minimum 6 characters.</div>
-                        </div>
-                        <div class="mb-4">
-                            <label for="reg-city" class="form-label">City (optional)</label>
-                            <input type="text" class="form-control" id="reg-city" placeholder="e.g. Hyderabad, Bengaluru">
-                        </div>
-                        <button id="register-submit-btn" type="submit" class="btn btn-accent w-100 mb-3">
-                            Register
-                        </button>
-                    </form>
-
-                    <div class="text-center small text-secondary">
-                        Already have an account? <a href="/login.html">Sign in</a>
+                <form id="register-form">
+                    <div class="form-group">
+                        <label for="reg-name" class="form-label">Display Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="reg-name" required autocomplete="name">
                     </div>
-                </div>
+                    <div class="form-group">
+                        <label for="reg-id" class="form-label">Email or User ID <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="reg-id" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password" class="form-label">Password <span class="text-danger">*</span></label>
+                        <input type="password" class="form-control" id="reg-password" minlength="6" required autocomplete="new-password">
+                        <div class="form-hint">Minimum 6 characters.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-city" class="form-label">City (optional)</label>
+                        <input type="text" class="form-control" id="reg-city" placeholder="e.g. Hyderabad, Bengaluru">
+                    </div>
+                    <button id="register-submit-btn" type="submit" class="btn btn-accent btn-full">
+                        Register
+                    </button>
+                </form>
+
+                <p class="text-small text-muted" style="text-align: center; margin-top: 1rem; margin-bottom: 0;">
+                    Already have an account? <a href="/login.html">Sign in</a>
+                </p>
             </div>
         </div>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-            crossorigin="anonymous"></script>
     <script src="/js/api.js"></script>
     <script src="/js/auth.js"></script>
 </body>

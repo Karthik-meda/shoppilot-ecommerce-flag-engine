@@ -10,7 +10,7 @@ ShopPilot is a full-stack MVP combining a customer shopping experience and an ad
 
 ### Customer Experience
 * **Registration & Authentication**: Customer sign-up (`POST /api/auth/register`), salted `scrypt` password hashing via Node's built-in `node:crypto`, `HttpOnly` + `SameSite=Lax` server-side session cookies, and persistent login across server restarts while unexpired.
-* **Product Catalogue & Search**: Responsive Bootstrap 5 product grid, detail view (`/product.html?id=...`), case-insensitive partial search across name/description/category, category & price range filters, and price sorting (`price_asc`, `price_desc`).
+* **Product Catalogue & Search**: Responsive pure CSS product grid, detail view (`/product.html?id=...`), case-insensitive partial search across name/description/category, category & price range filters, and price sorting (`price_asc`, `price_desc`).
 * **Shopping Cart & Demo Checkout**: Per-customer persisted cart (`data/carts.json`), unavailable-item protection, server-side subtotal/delivery/total calculation, clearly labelled demo payment (*"Pay on demo order"* or *"Pay on Demo UPI (Beta)"* when `NEW_PAYMENT_OPTION` is enabled), and customer-scoped order history (`/orders.html`) with product name & unit price snapshots.
 
 ### Administrator Dashboard & Feature Flag Engine
@@ -33,7 +33,7 @@ ShopPilot is a full-stack MVP combining a customer shopping experience and an ad
 | :--- | :--- |
 | Runtime | Node.js 24 (`node:crypto`, `node:fs`, `node:test`) |
 | Backend Framework | Express.js (`express` — sole external dependency) |
-| Frontend | HTML5, CSS3, Vanilla JavaScript, Bootstrap 5.3 |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Persistence | JSON files under `data/` + `Map`-indexed ES6 repositories |
 | Testing | Built-in `node --test` + `node:assert/strict` |
 
