@@ -1,5 +1,6 @@
-# Dependencies
-node_modules/
+# Compiled Java classes
+out/
+*.class
 
 # Runtime JSON persistence data (do not commit live user/session data)
 data/
@@ -7,6 +8,7 @@ data/
 # Environment & IDE metadata
 .env
 .idea/
+*.iml
 .vscode/
 .DS_Store
 Thumbs.db
