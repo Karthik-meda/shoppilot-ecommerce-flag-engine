@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Pure-Java recursive-descent JSON parser and pretty serializer (zero external JSON libraries).
+ * Core Java JSON parser and pretty serializer.
  */
 public final class JsonUtil {
 

@@ -35,7 +35,7 @@ import com.shoppilot.util.JsonFileStore;
 import java.io.IOException;
 
 /**
- * Pure Java 21 entry point for ShopPilot (zero external libraries).
+ * Application entry point for the ShopPilot Core Java backend server.
  */
 public class Main {
 

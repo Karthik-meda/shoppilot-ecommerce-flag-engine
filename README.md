@@ -2,154 +2,148 @@
 
 **E-commerce Platform with Dynamic Feature Flag Management**
 
-ShopPilot is a full-stack MVP built with **100% Pure Java 21** (using only built-in JDK libraries—no Maven, no Javalin, no Jackson, no external JARs) and **Pure HTML5, CSS3, and Vanilla JavaScript** (no frontend libraries).
+ShopPilot is a full-stack web application built using **Core Java 21** for the backend and **HTML, CSS, and JavaScript** for the frontend. It demonstrates Object-Oriented Programming (OOP), Data Structures and Algorithms (DSA), REST API design, and dynamic feature flags stored in JSON files.
 
 ---
 
-## Key Features
+## What It Contains
 
-### Customer Experience
-* **Registration & Authentication**: Customer sign-up (`POST /api/auth/register`), built-in `PBKDF2WithHmacSHA256` salted password hashing, `HttpOnly` + `SameSite=Lax` server-side session cookies, and persistent login across server restarts while unexpired.
-* **Product Catalogue & Search**: Responsive pure CSS product grid, detail view (`/product.html?id=...`), case-insensitive partial search across name/description/category, category & price range filters, and price sorting (`price_asc`, `price_desc`).
-* **Shopping Cart & Demo Checkout**: Per-customer persisted cart (`data/carts.json`), unavailable-item protection, server-side subtotal/delivery/total calculation, clearly labelled demo payment (*"Pay on demo order"* or *"Pay on Demo UPI (Beta)"* when `NEW_PAYMENT_OPTION` is enabled), and customer-scoped order history (`/orders.html`) with product name & unit price snapshots.
+### 1. Customer Storefront
+* **Account Register & Login**: Customers can create an account, sign in securely using session cookies, and stay logged in across page refreshes and server restarts.
+* **Product Catalogue & Search**: Displays available products in a responsive grid with product detail pages, keyword search (by name, description, or category), category and price filters, and price sorting (low-to-high and high-to-low).
+* **Shopping Cart & Demo Checkout**: Customers can add available items, change quantities, remove items, view server-calculated subtotal and delivery fees, place a demo order (`Pay on demo order`), and view their own order history.
 
-### Administrator Dashboard & Feature Flag Engine
-* **Live Dashboard** (`/admin/dashboard.html`): Real-time product, order, and flag counts from `/api/admin/dashboard`.
-* **Product Management** (`/admin/products.html`): Create, edit, activate/deactivate, and delete products (automatically marks products unavailable instead of hard-deleting when referenced in existing orders).
-* **Dynamic Feature Flag Engine** (`/admin/feature-flags.html`):
-  * Four pre-seeded demo flags:
-    * `FREE_DELIVERY`: Enabled for eligible members (`PRIME`, `VIP`) **OR** orders `>= ₹999`.
-    * `NEW_CHECKOUT_UI`: Deterministic **30%** cohort rollout using SHA-256 of `customerId + ":" + flagKey`.
-    * `EXPRESS_DELIVERY`: Location targeting for customers in `Hyderabad` or `Bengaluru`.
-    * `NEW_PAYMENT_OPTION`: Global kill switch controlling visibility of the beta demo payment option.
-  * **Rule Builder & Kill Switch**: Create/edit flags, toggle global kill switches, combine `MEMBERSHIP`, `MIN_ORDER_AMOUNT`, `LOCATION`, and `PERCENTAGE` rules with `AND`/`OR` logic without changing Java code.
-  * **Evaluation Preview & Audit History**: Test sample contexts (`POST /api/admin/flags/{key}/preview`) with clear true/false explanations, and view recorded flag changes in `data/audit-logs.json`.
+### 2. Admin Dashboard & Feature Flags
+* **Dashboard Summary**: Shows live counts for total products, available products, total orders, and configured feature flags.
+* **Product Management**: Admins can add, edit, activate/deactivate, or delete products. Products used in past orders are marked unavailable instead of deleted so old order records stay intact.
+* **Feature Flag Engine**: Admins can create flags, toggle global on/off switches, build targeting rules (`AND` / `OR`) from the UI, preview how a flag evaluates for a sample customer, and review change logs in Audit History.
+  * **Default Demo Flags**:
+    * `FREE_DELIVERY` — Free delivery for eligible members (`PRIME`, `VIP`) or orders `>= ₹999`.
+    * `NEW_CHECKOUT_UI` — Enabled for a consistent 30% group of customers.
+    * `EXPRESS_DELIVERY` — Enabled for customers in `Hyderabad` or `Bengaluru`.
+    * `NEW_PAYMENT_OPTION` — Global switch to show or hide a second demo payment option.
 
 ---
 
-## Architecture, OOP & Tech Stack
+## Tech Stack
 
-| Layer | Choice |
+| Part | Technology |
 | :--- | :--- |
-| Language & Runtime | Java 21 (JDK standard library only — zero external dependencies) |
-| HTTP Server | Built-in `com.sun.net.httpserver.HttpServer` + Java 21 virtual threads |
-| JSON | Custom recursive-descent JSON parser & serializer (`JsonUtil.java`) |
-| Password Hashing | Built-in `PBKDF2WithHmacSHA256` (`javax.crypto.SecretKeyFactory`) + `SecureRandom` |
-| Frontend | HTML5, CSS3, Vanilla JavaScript (custom Flexbox/Grid + native `<dialog>` modals) |
-| Persistence | JSON files under `data/` + `LinkedHashMap` collections + `ReentrantReadWriteLock` |
+| Backend | Core Java 21 (`com.sun.net.httpserver.HttpServer`) |
+| Frontend | HTML5, CSS3, JavaScript |
+| Data Storage | JSON files (`data/`) and Java Collections (`LinkedHashMap`, `ArrayList`) |
+| Password Security | Salted password hashing (`PBKDF2WithHmacSHA256` + `SecureRandom`) |
+| Testing | Core Java unit test suite (`ShopPilotTests.java`) |
 
-### OOP & DSA Highlights
-* **Encapsulation**: `Product`, `User`, `CartItem`, and `FeatureFlag` keep fields `private` and enforce validation invariants in setters.
-* **Abstraction & Polymorphism (Strategy Pattern)**: `TargetingRule` interface implemented by `MembershipRule`, `MinimumOrderRule`, `LocationRule`, and `PercentageRule`, instantiated via `RuleFactory` and evaluated by `FeatureEvaluator`.
-* **Repository Interfaces & $O(1)$ Lookups**: `ProductRepository`, `UserRepository`, `SessionRepository`, `CartRepository`, `OrderRepository`, `FeatureFlagRepository`, and `AuditLogRepository` decouple services from JSON storage using `LinkedHashMap` indexes and `ReentrantReadWriteLock`.
-* **Recursive-Descent Parsing**: `JsonUtil` parses and serializes nested JSON objects, arrays, numbers, booleans, and escaped strings without external libraries.
+---
 
-### Folder Structure
+## OOP & DSA Concepts Used
+
+* **Encapsulation**: Model classes (`Product`, `User`, `CartItem`, `FeatureFlag`) keep fields private and check rules inside setters (such as rejecting blank names or negative prices).
+* **Abstraction**: Repository interfaces (`ProductRepository`, `UserRepository`, `OrderRepository`, etc.) and the `TargetingRule` interface separate what operations exist from how they work.
+* **Polymorphism**: `MembershipRule`, `MinimumOrderRule`, `LocationRule`, and `PercentageRule` all implement `TargetingRule` and are evaluated through the same `evaluate()` method.
+* **Composition**: `FeatureFlag` holds a `RuleConfig` object, and `Order` holds a list of `OrderItem` snapshots.
+* **DSA & Collections**:
+  * `LinkedHashMap` stores records in memory for fast $O(1)$ lookup by ID, email, or flag key.
+  * SHA-256 hashing modulo 100 (`% 100`) places each customer into a stable 0–99 bucket for percentage rollouts.
+  * Custom JSON parser reads and writes nested JSON objects and arrays using recursion.
+
+---
+
+## Project Folder Structure
+
 ```text
 ├── .gitignore
 ├── README.md
-├── data/                                   # Runtime JSON files (gitignored)
+├── data/                                   # Saved JSON files (created when running)
 ├── frontend/
-│   ├── index.html, product.html            # Customer catalogue & details
-│   ├── login.html, register.html           # Auth pages
+│   ├── index.html, product.html            # Customer store & product details
+│   ├── login.html, register.html           # Login & sign-up pages
 │   ├── cart.html, orders.html              # Cart, demo checkout & order history
 │   ├── admin/
-│   │   ├── dashboard.html                  # Live admin metrics
-│   │   ├── products.html                   # Product CRUD table
-│   │   └── feature-flags.html              # Flag CRUD, rule builder, preview, audit logs
+│   │   ├── dashboard.html                  # Admin overview
+│   │   ├── products.html                   # Product management table
+│   │   └── feature-flags.html              # Feature flag builder, preview & audit log
 │   ├── css/ (style.css, customer.css, admin.css)
 │   └── js/  (api.js, auth.js, products.js, cart.js, orders.js, admin.js)
 └── src/
     ├── main/java/com/shoppilot/
-    │   ├── Main.java                       # App wiring & server startup
-    │   ├── config/AppConfig.java           # Port, dataDir, frontendDir, default admin
-    │   ├── http/                           # HttpContext & SimpleHttpServer (JDK HttpServer)
-    │   ├── enums/                          # UserRole, OrderStatus, RuleType, RuleOperator, LogicalOperator
-    │   ├── model/                          # Domain models & RuleConfig
-    │   ├── repository/                     # Repository interfaces & JSON implementations
-    │   ├── rules/                          # TargetingRule strategies & FeatureEvaluator
-    │   ├── service/                        # Business logic & AppException hierarchy
-    │   ├── middleware/AuthMiddleware.java  # Cookie parsing, session & role checks
-    │   ├── controller/                     # Route handlers
-    │   └── util/                           # JsonUtil, JsonFileStore, PasswordUtil
+    │   ├── Main.java                       # Starts the app and connects all layers
+    │   ├── config/AppConfig.java           # Reads port, folders, and admin defaults
+    │   ├── http/                           # HTTP server, routes, cookies, static files
+    │   ├── enums/                          # Roles, order statuses, rule operators
+    │   ├── model/                          # Product, User, Order, FeatureFlag, etc.
+    │   ├── repository/                     # Loads and saves JSON files
+    │   ├── rules/                          # Targeting rules and flag evaluator
+    │   ├── service/                        # Core business logic and error classes
+    │   ├── middleware/AuthMiddleware.java  # Checks login sessions and admin/customer roles
+    │   ├── controller/                     # Handles API requests and JSON responses
+    │   └── util/                           # JSON parser, file writer, password hashing
     └── test/java/com/shoppilot/ShopPilotTests.java
 ```
 
 ---
 
-## Prerequisites & Setup
+## How to Run Locally
 
-* **Java 21** (`java -version` → `21.x`, `javac -version` → `21.x`)
+### Prerequisite
+* **Java 21** (`java -version` and `javac -version`)
 
-### Configuration Environment Variables (Optional)
-
-| Variable | Default | Purpose |
-| :--- | :--- | :--- |
-| `SHOPPILOT_PORT` (or `PORT`) | `7070` | HTTP server listening port |
-| `SHOPPILOT_DATA_DIR` | `data` | Directory where JSON files are persisted |
-| `SHOPPILOT_FRONTEND_DIR` | `frontend` | Static frontend directory |
-| `SHOPPILOT_ADMIN_ID` | `admin@shoppilot.local` | Seeded admin login ID |
-| `SHOPPILOT_ADMIN_PASSWORD` | `Admin@123` | Seeded admin password (PBKDF2-hashed on first startup) |
-| `SHOPPILOT_SESSION_TTL_MINUTES` | `1440` | Session cookie/server lifetime in minutes (24h) |
-
----
-
-## Running Locally (Windows PowerShell / VS Code)
-
+### Commands (Windows PowerShell)
 ```powershell
 cd "c:\projects\flag management"
 
-# Compile main & test classes
+# 1. Compile all Java source and test files
 $files = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object FullName
-javac -d out $files
+javac -encoding UTF-8 -d out $files
 
-# Run Pure Java unit tests
+# 2. Run unit tests
 java -cp out com.shoppilot.ShopPilotTests
 
-# Start the server on http://localhost:7070
+# 3. Start the server on http://localhost:7070
 java -cp out com.shoppilot.Main
 ```
 
-Open **`http://localhost:7070/`** in Chrome.
+Open **`http://localhost:7070/`** in your browser.
 
-### Default Demo Admin Setup
-On first startup (when no admin exists in `data/users.json`), ShopPilot seeds:
+### Default Admin Login
+On first startup, the app creates a default admin account:
 * **Email / User ID**: `admin@shoppilot.local`
 * **Password**: `Admin@123`
 
-Log in at `http://localhost:7070/login.html` to access `/admin/dashboard.html`, `/admin/products.html`, and `/admin/feature-flags.html`.
+*(You can override defaults using environment variables: `SHOPPILOT_PORT`, `SHOPPILOT_DATA_DIR`, `SHOPPILOT_ADMIN_ID`, `SHOPPILOT_ADMIN_PASSWORD`.)*
 
 ---
 
-## API Overview
+## API Endpoints
 
-| Group | Method & Path | Access | Purpose |
+| Area | Method & Path | Access | Description |
 | :--- | :--- | :--- | :--- |
-| Health | `GET /health` | Public | Server status check |
-| Auth | `POST /api/auth/register` | Public | Register customer account |
-| Auth | `POST /api/auth/login` | Public | Authenticate & set `HttpOnly` cookie |
-| Auth | `POST /api/auth/logout` | Authenticated | Invalidate session & clear cookie |
-| Auth | `GET /api/auth/me` | Authenticated | Return current user profile (no hash) |
-| Products | `GET /api/products` | Public | List available products (supports filters) |
-| Products | `GET /api/products/search?q=...` | Public | Search, filter (`category`, `minPrice`, `maxPrice`), sort (`price_asc`, `price_desc`) |
-| Products | `GET /api/products/{id}` | Public | Product details |
-| Admin Products | `GET / POST /api/admin/products` | Admin | List all products / create product |
+| Health | `GET /health` | Public | Check if server is running |
+| Auth | `POST /api/auth/register` | Public | Create a customer account |
+| Auth | `POST /api/auth/login` | Public | Log in and set session cookie |
+| Auth | `POST /api/auth/logout` | Logged in | Log out and clear session |
+| Auth | `GET /api/auth/me` | Logged in | Get current logged-in user info |
+| Products | `GET /api/products` | Public | List available products |
+| Products | `GET /api/products/search?q=...` | Public | Search, filter, and sort products |
+| Products | `GET /api/products/{id}` | Public | Get single product details |
+| Admin Products | `GET / POST /api/admin/products` | Admin | List all products / add a product |
 | Admin Products | `PUT / DELETE /api/admin/products/{id}` | Admin | Update / delete or deactivate product |
-| Cart | `GET /api/cart` | Customer | Get cart with server-calculated totals |
-| Cart | `POST /api/cart/items` | Customer | Add available product to cart |
-| Cart | `PUT / DELETE /api/cart/items/{productId}` | Customer | Update quantity / remove item |
+| Cart | `GET /api/cart` | Customer | Get cart items and server totals |
+| Cart | `POST /api/cart/items` | Customer | Add a product to cart |
+| Cart | `PUT / DELETE /api/cart/items/{productId}` | Customer | Change quantity / remove item |
 | Orders | `POST / GET /api/orders` | Customer | Place demo order / list own orders |
-| Orders | `GET /api/orders/{id}` | Owner or Admin | Get permitted order details |
-| Features | `GET /api/features/{key}/evaluate` | Public (trusted context) | Evaluate flag for current server session & cart |
+| Orders | `GET /api/orders/{id}` | Owner or Admin | View order details |
+| Feature Flags | `GET /api/features/{key}/evaluate` | Public | Check if a flag is active for current user |
 | Admin Flags | `GET / POST /api/admin/flags` | Admin | List / create feature flags |
-| Admin Flags | `PUT /api/admin/flags/{id}` | Admin | Update flag rules or kill switch |
-| Admin Flags | `POST /api/admin/flags/{key}/preview` | Admin | Preview flag evaluation for sample context |
-| Admin Audit | `GET /api/admin/audit-logs` | Admin | Read administrative audit history |
-| Admin Summary | `GET /api/admin/dashboard` | Admin | Live product, order, and flag metrics |
+| Admin Flags | `PUT /api/admin/flags/{id}` | Admin | Edit flag rules or global switch |
+| Admin Flags | `POST /api/admin/flags/{key}/preview` | Admin | Test flag rules with sample inputs |
+| Admin Logs | `GET /api/admin/audit-logs` | Admin | View flag change history |
+| Admin Dashboard | `GET /api/admin/dashboard` | Admin | Get live store summary counts |
 
 ---
 
-## Known Limitations (Demo / MVP Scope)
+## Scope Notes
 
-* **JSON-file Persistence**: Data is stored locally in `data/*.json` using in-memory `LinkedHashMap` collections and `ReentrantReadWriteLock` synchronization with temp-file atomic renames. Production deployments would replace this with a shared database (such as PostgreSQL), multi-instance session storage, HTTPS, and rate limiting.
-* **Demo Checkout**: Checkout uses `"Pay on demo order"` (and optional `"Pay on Demo UPI (Beta)"`) with no real payment gateway or card processing.
+* Data is stored locally in JSON files inside `data/` for easy demo setup; a large production system would use a database such as PostgreSQL.
+* Checkout is a demo flow (`Pay on demo order`) and does not process real payments or collect card details.

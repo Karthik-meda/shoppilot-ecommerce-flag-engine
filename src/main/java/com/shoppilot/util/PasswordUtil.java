@@ -8,7 +8,7 @@ import java.security.SecureRandom;
 import java.util.HexFormat;
 
 /**
- * Built-in Java salted password hashing using PBKDF2WithHmacSHA256 (zero external libraries).
+ * Salted password hashing helper using Java's built-in PBKDF2 algorithm.
  */
 public final class PasswordUtil {
 

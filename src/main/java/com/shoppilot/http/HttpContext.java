@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Lightweight request/response wrapper around JDK HttpExchange (zero external server frameworks).
+ * Lightweight request/response wrapper around JDK HttpExchange.
  */
 public class HttpContext {
 
