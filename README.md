@@ -2,14 +2,14 @@
 
 **E-commerce Platform with Dynamic Feature Flag Management**
 
-ShopPilot is a full-stack MVP combining a customer shopping experience and an administrator dashboard on a single **Java 21 + Javalin** backend with JSON-file persistence and a runtime feature-flag rule engine.
+ShopPilot is a full-stack MVP combining a customer shopping experience and an administrator dashboard on a **Node.js + Express.js** REST backend written with clean ES6 OOP classes, JSON-file persistence, and a runtime feature-flag rule engine—using **only `express`** as an external dependency.
 
 ---
 
 ## Key Features
 
 ### Customer Experience
-* **Registration & Authentication**: Customer sign-up (`POST /api/auth/register`), BCrypt password hashing, `HttpOnly` + `SameSite=Lax` server-side session cookies, and persistent login across server restarts while unexpired.
+* **Registration & Authentication**: Customer sign-up (`POST /api/auth/register`), salted `scrypt` password hashing via Node's built-in `node:crypto`, `HttpOnly` + `SameSite=Lax` server-side session cookies, and persistent login across server restarts while unexpired.
 * **Product Catalogue & Search**: Responsive Bootstrap 5 product grid, detail view (`/product.html?id=...`), case-insensitive partial search across name/description/category, category & price range filters, and price sorting (`price_asc`, `price_desc`).
 * **Shopping Cart & Demo Checkout**: Per-customer persisted cart (`data/carts.json`), unavailable-item protection, server-side subtotal/delivery/total calculation, clearly labelled demo payment (*"Pay on demo order"* or *"Pay on Demo UPI (Beta)"* when `NEW_PAYMENT_OPTION` is enabled), and customer-scoped order history (`/orders.html`) with product name & unit price snapshots.
 
@@ -22,59 +22,61 @@ ShopPilot is a full-stack MVP combining a customer shopping experience and an ad
     * `NEW_CHECKOUT_UI`: Deterministic **30%** cohort rollout using SHA-256 of `customerId + ":" + flagKey`.
     * `EXPRESS_DELIVERY`: Location targeting for customers in `Hyderabad` or `Bengaluru`.
     * `NEW_PAYMENT_OPTION`: Global kill switch controlling visibility of the beta demo payment option.
-  * **Rule Builder & Kill Switch**: Create/edit flags, toggle global kill switches, combine `MEMBERSHIP`, `MIN_ORDER_AMOUNT`, `LOCATION`, and `PERCENTAGE` rules with `AND`/`OR` logic without changing Java code.
+  * **Rule Builder & Kill Switch**: Create/edit flags, toggle global kill switches, combine `MEMBERSHIP`, `MIN_ORDER_AMOUNT`, `LOCATION`, and `PERCENTAGE` rules with `AND`/`OR` logic without changing backend code.
   * **Evaluation Preview & Audit History**: Test sample contexts (`POST /api/admin/flags/{key}/preview`) with clear true/false explanations, and view recorded flag changes in `data/audit-logs.json`.
 
 ---
 
-## Architecture & Tech Stack
+## Architecture, OOP & Tech Stack
 
 | Layer | Choice |
 | :--- | :--- |
-| Language | Java 21 (LTS) |
-| Build Tool | Apache Maven 3.9+ |
-| Web / REST | Javalin 6.3.0 + Jackson Databind 2.17.2 |
-| Password Hashing | jBCrypt (`org.mindrot:jbcrypt:0.4`) |
+| Runtime | Node.js 24 (`node:crypto`, `node:fs`, `node:test`) |
+| Backend Framework | Express.js (`express` — sole external dependency) |
 | Frontend | HTML5, CSS3, Vanilla JavaScript, Bootstrap 5.3 |
-| Persistence | JSON files under configurable `data/` directory + lock-protected Java collections |
-| Testing | JUnit 5 (`junit-jupiter`) + Thunder Client / PowerShell HTTP checks |
+| Persistence | JSON files under `data/` + `Map`-indexed ES6 repositories |
+| Testing | Built-in `node --test` + `node:assert/strict` |
+
+### OOP & DSA Highlights
+* **Encapsulation**: `Product`, `User`, and `FeatureFlag` use private `#` fields and validated setters; `User.toProfile()` ensures `passwordHash` is never returned in API responses.
+* **Inheritance & Polymorphism (Strategy Pattern)**: `MembershipRule`, `MinimumOrderRule`, `LocationRule`, and `PercentageRule` extend `TargetingRule`, instantiated dynamically by `createRule()` and evaluated by `FeatureEvaluator`.
+* **Repository Inheritance & $O(1)$ Indexing**: `BaseJsonRepository` encapsulates `Map` storage and safe temp-file + rename JSON writes (`JsonStore`), extended by `ProductRepository`, `UserRepository` (with secondary login `Map`), `FeatureFlagRepository` (with secondary key `Map`), `SessionRepository`, `CartRepository`, `OrderRepository`, and `AuditLogRepository`.
+* **Custom Error Hierarchy**: `ValidationError` (400), `UnauthorizedError` (401), `ForbiddenError` (403), `NotFoundError` (404), and `ConflictError` (409) extend `AppError` for centralized Express error handling.
 
 ### Folder Structure
 ```text
-├── pom.xml
+├── package.json
+├── server.js                              # App wiring & Express startup
 ├── .gitignore
-├── data/                                   # Runtime JSON files (gitignored)
+├── data/                                  # Runtime JSON files (gitignored)
 ├── frontend/
-│   ├── index.html, product.html            # Customer catalogue & details
-│   ├── login.html, register.html           # Auth pages
-│   ├── cart.html, orders.html              # Cart, demo checkout & order history
+│   ├── index.html, product.html           # Customer catalogue & details
+│   ├── login.html, register.html          # Auth pages
+│   ├── cart.html, orders.html             # Cart, demo checkout & order history
 │   ├── admin/
-│   │   ├── dashboard.html                  # Live admin metrics
-│   │   ├── products.html                   # Product CRUD table
-│   │   └── feature-flags.html              # Flag CRUD, rule builder, preview, audit logs
+│   │   ├── dashboard.html                 # Live admin metrics
+│   │   ├── products.html                  # Product CRUD table
+│   │   └── feature-flags.html             # Flag CRUD, rule builder, preview, audit logs
 │   ├── css/ (style.css, customer.css, admin.css)
 │   └── js/  (api.js, auth.js, products.js, cart.js, orders.js, admin.js)
-└── src/
-    ├── main/java/com/shoppilot/
-    │   ├── Main.java                       # App wiring & startup
-    │   ├── config/AppConfig.java           # Env config, Jackson, error handlers
-    │   ├── controller/                     # HTTP route mapping
-    │   ├── enums/                          # UserRole, OrderStatus, RuleType, RuleOperator, LogicalOperator
-    │   ├── middleware/AuthMiddleware.java  # Session resolution & role enforcement
-    │   ├── model/                          # Domain models & RuleConfig
-    │   ├── repository/                     # Repository interfaces & JSON implementations
-    │   ├── rules/                          # TargetingRule strategies & FeatureEvaluator
-    │   ├── service/                        # Business logic & domain exceptions
-    │   └── util/                           # JsonFileStore & PasswordUtil
-    └── test/java/com/shoppilot/            # JUnit 5 unit tests
+├── src/
+│   ├── config/appConfig.js                # Port, dataDir, frontendDir, default admin
+│   ├── enums/constants.js                 # Frozen role, status, and rule enums
+│   ├── models/                            # Product, User, Order, FeatureFlag
+│   ├── repositories/                      # BaseJsonRepository + domain repositories
+│   ├── rules/                             # targetingRules.js + FeatureEvaluator.js
+│   ├── services/                          # Auth, Product, Cart, Order, FeatureFlag services
+│   ├── middleware/authMiddleware.js       # Cookie parsing, session & role checks
+│   ├── controllers/routes.js              # Express route handlers
+│   └── utils/                             # errors.js, jsonStore.js, password.js
+└── tests/shoppilot.test.js                # Unit tests (node:test)
 ```
 
 ---
 
 ## Prerequisites & Setup
 
-* **Java 21** (`java -version` → `21.x`)
-* **Apache Maven 3.9+** (`mvn -version`)
+* **Node.js 20+** (verified on Node.js `v24.21.0`)
 
 ### Configuration Environment Variables (Optional)
 
@@ -84,7 +86,7 @@ ShopPilot is a full-stack MVP combining a customer shopping experience and an ad
 | `SHOPPILOT_DATA_DIR` | `data` | Directory where JSON files are persisted |
 | `SHOPPILOT_FRONTEND_DIR` | `frontend` | Static frontend directory |
 | `SHOPPILOT_ADMIN_ID` | `admin@shoppilot.local` | Seeded admin login ID |
-| `SHOPPILOT_ADMIN_PASSWORD` | `Admin@123` | Seeded admin password (BCrypt-hashed on first startup) |
+| `SHOPPILOT_ADMIN_PASSWORD` | `Admin@123` | Seeded admin password (hashed on first startup) |
 | `SHOPPILOT_SESSION_TTL_MINUTES` | `1440` | Session cookie/server lifetime in minutes (24h) |
 
 ---
@@ -92,18 +94,14 @@ ShopPilot is a full-stack MVP combining a customer shopping experience and an ad
 ## Running Locally (Windows PowerShell / VS Code)
 
 ```powershell
-# Run all JUnit 5 unit tests
-mvn test
+# Install the single dependency (express)
+npm install
 
-# Start the server on default port 7070
-mvn compile exec:java
-```
+# Run all unit tests
+npm test
 
-To run on a custom port or data directory:
-```powershell
-$env:SHOPPILOT_PORT = "8080"
-$env:SHOPPILOT_DATA_DIR = "C:\temp\shoppilot-data"
-mvn compile exec:java
+# Start the server on http://localhost:7070
+npm start
 ```
 
 Open **`http://localhost:7070/`** in Chrome.
@@ -145,19 +143,7 @@ Log in at `http://localhost:7070/login.html` to access `/admin/dashboard.html`, 
 
 ---
 
-## Rule Evaluation & Security Policies
-
-1. **Evaluation Order (`FeatureEvaluator`)**:
-   * If `flag.enabled == false` (global kill switch off), evaluation **always** returns `false`.
-   * If `flag.enabled == true` and `ruleConfig` has no conditions or groups, evaluation returns `true`.
-   * Direct conditions and nested `RuleGroup`s are evaluated left-to-right; each group combines its conditions with its own `AND`/`OR` operator, and top-level items combine using `ruleConfig.operator`.
-2. **Unauthenticated Policy**: Requests without an authenticated `CUSTOMER` session safely evaluate `MEMBERSHIP`, `LOCATION`, and `PERCENTAGE` rules to `false` rather than generating unstable cohorts.
-3. **Server-Side Trust**: Cart totals, delivery fees, membership eligibility, and feature evaluations are derived strictly on the backend from the authenticated session and persisted products/cart—client-submitted totals or spoofed query attributes are ignored.
-4. **Local HTTP Cookie Behaviour**: Session cookies (`SHOPPILOT_SESSION`) set `HttpOnly` and `SameSite=Lax`. The `Secure` attribute is enabled automatically when served over HTTPS (`ctx.scheme()` or `X-Forwarded-Proto: https`) and omitted on `http://localhost` so local HTTP development works in Chrome and Thunder Client.
-
----
-
 ## Known Limitations (Demo / MVP Scope)
 
-* **JSON-file Persistence**: Data is stored in local JSON files (`data/*.json`) using in-memory maps and `ReentrantReadWriteLock` synchronization with temporary-file atomic replacement. This is designed for local/demo-scale usage—production deployments require a transactional shared database (such as PostgreSQL), multi-instance session storage, HTTPS termination, rate limiting, and CSRF/security hardening.
+* **JSON-file Persistence**: Data is stored locally in `data/*.json` using in-memory `Map` collections and temp-file atomic renames. Production deployments would replace this with a shared database (such as PostgreSQL), multi-instance session storage, HTTPS, and rate limiting.
 * **Demo Checkout**: Checkout uses `"Pay on demo order"` (and optional `"Pay on Demo UPI (Beta)"`) with no real payment gateway or card processing.
